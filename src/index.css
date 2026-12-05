@@ -390,4 +390,6 @@ aside .logo small { font-size: 11px; font-weight: 500; color: #94a3b8; letter-sp
 .letter-dean { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
 .letter-dean div { display: flex; flex-direction: column; }
 .letter-dean span { font-size: 13px; color: #334155; }
-.stamp { transform: rotate(-8deg); opacity: .85; }
+.letter-sheet { position: relative; min-height: 1000px; break-inside: avoid; }
+.stamp { position: absolute; left: 36px; bottom: 28px; transform: rotate(-8deg); opacity: .8; pointer-events: none; }
+@media print { .letter-sheet { min-height: 250mm; } .stamp { left: 0; bottom: 0; } }
