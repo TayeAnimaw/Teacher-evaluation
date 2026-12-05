@@ -61,10 +61,10 @@ function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
       <p>Thank you for your work. Please continue to improve on the areas where your score is lower.</p>
       <div className="letter-sign"><b>{head.name}</b><span>Department Head, {dept}</span><span className="line">Signature: ______________</span></div>
       <div className="letter-dean">
+        <Stamp />
         <div><b>Tadese Sewunet</b><span>Meskel Campus Dean</span><span>Admas University</span></div>
       </div>
       <p className="letter-cc"><b>CC:</b> {CC.join(' · ')}</p>
-      <Stamp />
     </section>
   )
 }

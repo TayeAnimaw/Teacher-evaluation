@@ -411,7 +411,13 @@ function ProgramBreakdown({ program, stu, dep, self }) {
 }
 
 function MyResults() {
-  const { user, studentEvals: sAll, selfEvals: seAll, deptEvals: dAll, programs } = useStore()
+  const { user } = useStore()
+  return <ResultsView trainer={user} />
+}
+
+// Everything students, the department and the trainer said about one trainer.
+function ResultsView({ trainer: user }) {
+  const { studentEvals: sAll, selfEvals: seAll, deptEvals: dAll, programs, programName, unitTitle } = useStore()
   const [year, setYear] = useState('')
   const [sem, setSem] = useState('')
   const [pg, setPg] = useState('')
@@ -463,11 +469,83 @@ function MyResults() {
       {shown.map((p) => (
         <ProgramBreakdown key={p.id} program={p} stu={stu.filter((e) => e.program === p.id)} dep={dep.filter((e) => e.program === p.id)} self={approvedSelf.filter((e) => e.program === p.id)} />
       ))}
+      <Panel title="Evaluation records" sub="Each evaluation given for this trainer. Students are anonymous." flush>
+        <table className="table">
+          <thead><tr><th>Given by</th><th>Date</th><th>Period</th><th>Program</th><th>Course</th><th>Score</th></tr></thead>
+          <tbody>
+            {[...stu.map((e) => ['Student', e]), ...dep.map((e) => ['Department head', e]), ...self.map((e) => [e.status === 'approved' ? 'Self (approved)' : `Self (${e.status})`, e])].map(([who, e]) => (
+              <tr key={who + e.id}><td>{who}</td><td>{e.date}</td><td>{e.year} · {e.semester}</td><td>{programName(e.program)}</td><td>{e.unitId ? unitTitle(e.unitId) : '—'}</td><td><Score v={avg(e.ratings)} /></td></tr>
+            ))}
+            {![...stu, ...dep, ...self].length && <tr><td colSpan="6">No evaluations for the selected filters.</td></tr>}
+          </tbody>
+        </table>
+      </Panel>
       <Panel title="Comments" sub="Trainee comments are anonymous.">
         {dep.filter((e) => e.comment).map((e) => <blockquote key={e.id}>“{e.comment}”<small>Department · {e.date}</small></blockquote>)}
         {stu.filter((e) => e.comment).map((e) => <blockquote key={e.id}>“{e.comment}”<small>Student · {e.date}</small></blockquote>)}
         {![...stu, ...dep].some((e) => e.comment) && <Empty icon="edit" text="No comments yet." />}
       </Panel>
+    </>
+  )
+}
+
+/* ---------- trainer directory (admin and department heads) ---------- */
+
+function TrainersPage() {
+  const store = useStore()
+  const { user, trainers, deptNames, programs, programName } = store
+  const [q, setQ] = useState('')
+  const [dept, setDept] = useState('')
+  const [pg, setPg] = useState('')
+  const [open, setOpen] = useState(null)
+  const scope = user.dept || dept
+  const rows = trainers
+    .filter((t) => (!user.dept || t.dept === user.dept) && (!dept || t.dept === dept) && (!pg || (t.programs || []).includes(pg)) &&
+      hit(q, t.name, t.phone || '', t.email, t.dept, t.employment || ''))
+    .map((t) => ({ t, sc: trainerScores(t.id, store) }))
+  const cur = open && trainers.find((t) => t.id === open)
+  return (
+    <>
+      <div className="toolbar">
+        <Search value={q} onChange={setQ} placeholder="Search by name, phone, email…" />
+        {!user.dept && <Pick value={dept} onChange={setDept} all="All departments" options={deptNames} />}
+        <Pick value={pg} onChange={setPg} all="All programs" options={programs.map((p) => [p.id, p.name])} />
+        <ClearBtn active={q || dept || pg} onClick={() => { setQ(''); setDept(''); setPg('') }} />
+      </div>
+      <Panel title={`Trainers${scope ? ' · ' + scope : ''}`} sub="Average scores from students, the department and the trainer. Click a row to see the full evaluations." flush>
+        <table className="table">
+          <thead><tr><th>Trainer</th><th>Department</th><th>Programs</th><th>Status</th><th>Students</th><th>Department</th><th>Self</th><th>Overall</th><th /></tr></thead>
+          <tbody>
+            {rows.map(({ t, sc }) => (
+              <tr key={t.id} className="clickable" onClick={() => setOpen(t.id)}>
+                <td><div className="person"><Avatar name={t.name} size={32} /><span><b>{t.name}</b><small>{t.phone}</small></span></div></td>
+                <td>{t.dept}</td>
+                <td>{(t.programs || []).map(programName).join(', ') || '—'}</td>
+                <td>{t.employment || '—'}</td>
+                <td><Score v={sc.student.v} /></td><td><Score v={sc.dept.v} /></td><td><Score v={sc.self.v} /></td>
+                <td><Score v={sc.overall} /></td>
+                <td><EyeBtn onClick={() => setOpen(t.id)} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!rows.length && <Empty icon="users" text="No trainers match." />}
+      </Panel>
+      {cur && (
+        <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && setOpen(null)}>
+          <div className="modal wide" role="dialog" aria-label={cur.name}>
+            <div className="modal-head"><h2>{cur.name}</h2><button type="button" className="x" aria-label="Close" onClick={() => setOpen(null)}>×</button></div>
+            <div className="modal-body">
+              <dl className="details">
+                {[['Department', cur.dept], ['Programs', (cur.programs || []).map(programName).join(', ')], ['Email', cur.email], ['Phone', cur.phone], ['Sex', cur.sex], ['Employment', cur.employment]]
+                  .map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || '—'}</dd></div>)}
+              </dl>
+              <ResultsView trainer={cur} />
+            </div>
+            <div className="modal-foot"><button className="btn" onClick={() => setOpen(null)}>Close</button></div>
+          </div>
+        </div>
+      )}
     </>
   )
 }
@@ -1501,8 +1579,8 @@ function ProfileMenu() {
 }
 
 const NAV = {
-  admin: [['dash', 'Dashboard', 'dashboard', 'Institution-wide trainer performance'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers by trainee feedback'], ['depts', 'Departments', 'building', 'Register departments, fields of profession and units of competency'], ['programs', 'Programs & logins', 'shield', 'Degree, Masters, TVET and the student login for each department'], ['criteria', 'Assessment criteria', 'check', 'Prepare the checklists used in every program'], ['users', 'User management', 'users', 'Register and manage trainers, department heads and administrators'], ['subs', 'All submissions', 'list', 'Every evaluation on record']],
-  head: [['approve', 'Approvals', 'check', 'Review trainer self-evaluations'], ['deptEval', 'Evaluate trainers', 'edit', 'Give your department’s evaluation of each trainer'], ['dash', 'Department dashboard', 'dashboard', 'Performance of your department’s trainers'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers in your department'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
+  admin: [['dash', 'Dashboard', 'dashboard', 'Institution-wide trainer performance'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers by trainee feedback'], ['trainers', 'Trainers', 'users', 'Every trainer with average scores and full evaluations'], ['depts', 'Departments', 'building', 'Register departments, fields of profession and units of competency'], ['programs', 'Programs & logins', 'shield', 'Degree, Masters, TVET and the student login for each department'], ['criteria', 'Assessment criteria', 'check', 'Prepare the checklists used in every program'], ['users', 'User management', 'users', 'Register and manage trainers, department heads and administrators'], ['subs', 'All submissions', 'list', 'Every evaluation on record']],
+  head: [['approve', 'Approvals', 'check', 'Review trainer self-evaluations'], ['deptEval', 'Evaluate trainers', 'edit', 'Give your department’s evaluation of each trainer'], ['dash', 'Department dashboard', 'dashboard', 'Performance of your department’s trainers'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers in your department'], ['trainers', 'Trainers', 'users', 'Your trainers with average scores and full evaluations'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
   student: [['eval', 'Evaluate a trainer', 'edit', 'Share anonymous feedback on your trainer']],
   trainer: [['self', 'Self evaluation', 'edit', 'Assess your own training delivery'], ['mine', 'My submissions', 'list', 'Track approval status'], ['letters', 'My result letter', 'list', 'View and download the letter with your evaluation result'], ['results', 'My results', 'chart', 'What trainees say about your training']],
 }
@@ -1515,7 +1593,7 @@ function Shell({ page, go }) {
     dash: <Dashboard dept={user.role === 'head' ? user.dept : ''} />,
     top: <TopTen dept={user.role === 'head' ? user.dept : ''} />,
     depts: <Departments />, programs: <ProgramsPage />, criteria: <CriteriaPage />, users: <UserManagement />, deptEval: <DeptEvalPage />, eval: <StudentForm />, subs: <Submissions />, approve: <Approvals />, self: <SelfEvalForm />,
-    mine: <MySelfEvals />, results: <MyResults />, letters: <LettersPage own={user.role === 'trainer'} />,
+    mine: <MySelfEvals />, results: <MyResults />, trainers: <TrainersPage />, letters: <LettersPage own={user.role === 'trainer'} />,
   }
   return (
     <div className="shell">
@@ -1547,7 +1625,7 @@ function Shell({ page, go }) {
 // Each portal page has its own URL, e.g. /login, /dashboard, /users.
 const PATHS = {
   dash: '/dashboard', top: '/top-10', depts: '/departments', programs: '/programs', criteria: '/criteria', users: '/users', subs: '/submissions',
-  approve: '/approvals', letters: '/result-letters', deptEval: '/evaluate-trainers', self: '/self-evaluation', mine: '/my-submissions',
+  approve: '/approvals', letters: '/result-letters', trainers: '/trainers', deptEval: '/evaluate-trainers', self: '/self-evaluation', mine: '/my-submissions',
   results: '/my-results', eval: '/evaluate-trainer',
 }
 const cleanPath = () => location.pathname.replace(/\/+$/, '') || '/'

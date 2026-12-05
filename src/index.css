@@ -390,10 +390,15 @@ aside .logo small { font-size: 11px; font-weight: 500; color: #94a3b8; letter-sp
 .letter-dean { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
 .letter-dean div { display: flex; flex-direction: column; }
 .letter-dean span { font-size: 13px; color: #334155; }
-.letter-sheet { position: relative; min-height: 1000px; break-inside: avoid; }
-.stamp { position: absolute; left: 36px; bottom: 28px; transform: rotate(-8deg); opacity: .8; pointer-events: none; }
-@media print { .letter-sheet { min-height: 250mm; } .stamp { left: 0; bottom: 0; } }
+.letter-sheet { break-inside: avoid; }
+.letter-dean { position: relative; min-height: 70px; }
+.letter-dean > div { margin-left: 70px; }
+.stamp { position: absolute; left: -8px; top: -22px; transform: rotate(-8deg); opacity: .8; pointer-events: none; }
 .modal.letter-modal { max-width: 880px; width: 95vw; max-height: 92vh; display: flex; flex-direction: column; }
 .letter-modal .modal-body { overflow: auto; background: #f1f5f9; }
 .letter-modal .letter-preview { margin-top: 0; }
 @media print { .modal-back { display: none !important; } }
+.modal.wide { max-width: 1000px; }
+.modal.wide .modal-body { overflow: auto; background: #f8fafc; }
+.table tr.clickable { cursor: pointer; }
+.table tr.clickable:hover { background: var(--brand-l); }
