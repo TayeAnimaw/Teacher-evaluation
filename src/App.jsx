@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { StoreProvider, useStore } from './store'
 import LettersPage from './Letters'
+import Home from './Home'
 import {
   CRITERIA_TYPES, RATING_LABELS, ROLE_LABEL, SECTIONS, SEMESTERS, WEIGHTS, YEARS, avg, gradeLabel, isCounted,
 } from './data'
@@ -259,7 +260,7 @@ function Progress({ done, total }) {
 
 /* ---------- login ---------- */
 
-function Login() {
+function Login({ onBack }) {
   const { login } = useStore()
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
@@ -288,6 +289,7 @@ function Login() {
             {err && <p className="error">{err}</p>}
             <button className="btn primary wide">Sign in</button>
           </form>
+          <button type="button" className="link back-home" onClick={onBack}>← Back to the home page</button>
         </div>
       </div>
     </div>
@@ -832,37 +834,113 @@ function DeptEvalPage() {
   )
 }
 
+// ---- small dependency-free charts ----
+const BAND_COLORS = { Excellent: '#16a34a', 'Very good': '#65a30d', Good: '#f59e0b', Satisfactory: '#fb923c', 'Needs improvement': '#dc2626' }
+const bandOf = (v) => gradeLabel(v)
+
+function BarList({ items, max = 5 }) {
+  return (
+    <div className="barlist">
+      {items.map((it) => (
+        <div key={it.label} className="bar-row">
+          <span className="bar-l" title={it.label}>{it.label}</span>
+          <span className="meter"><i className={tone(it.value)} style={{ width: `${Math.min(100, (it.value / max) * 100)}%` }} /></span>
+          <b>{it.value ? it.value.toFixed(2) : '—'}</b>
+          {it.note && <small>{it.note}</small>}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Donut({ parts, center, sub }) {
+  const total = parts.reduce((a, x) => a + x.value, 0)
+  const segs = []
+  parts.reduce((from, x) => {
+    if (x.value) segs.push(`${x.color} ${(from / total) * 100}% ${((from + x.value) / total) * 100}%`)
+    return from + x.value
+  }, 0)
+  const stops = total ? segs.join(', ') : '#e8edf3 0 100%'
+  return (
+    <div className="donut-wrap">
+      <div className="donut" style={{ background: `conic-gradient(${stops})` }} role="img" aria-label={parts.map((x) => `${x.label}: ${x.value}`).join(', ')}>
+        <div><b>{center}</b><small>{sub}</small></div>
+      </div>
+      <ul className="legend">
+        {parts.map((x) => <li key={x.label}><i style={{ background: x.color }} />{x.label}<b>{x.value}</b></li>)}
+      </ul>
+    </div>
+  )
+}
+
+function Columns({ values, labels, colors }) {
+  const m = Math.max(...values, 1)
+  return (
+    <div className="cols-chart">
+      {values.map((v, i) => (
+        <div key={i} className="col-c">
+          <b>{v}</b>
+          <span style={{ height: `${Math.max((v / m) * 100, v ? 4 : 0)}%`, background: colors[i] }} />
+          <small>{labels[i]}</small>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function TrendLine({ points }) {
+  const W = 360, H = 130, P = 22
+  const xs = (i) => P + (points.length === 1 ? (W - 2 * P) / 2 : (i * (W - 2 * P)) / (points.length - 1))
+  const ys = (v) => H - P - ((v - 1) / 4) * (H - 2 * P)
+  const path = points.map((p, i) => `${i ? 'L' : 'M'}${xs(i)},${ys(p.v)}`).join(' ')
+  return (
+    <svg viewBox={`0 0 ${W} ${H + 18}`} className="trend" role="img" aria-label="Average rating by semester">
+      {[1, 3, 5].map((g) => <g key={g}><line x1={P} x2={W - P} y1={ys(g)} y2={ys(g)} stroke="#e8edf3" /><text x="2" y={ys(g) + 4} fontSize="10" fill="#94a3b8">{g}</text></g>)}
+      {points.length > 1 && <path d={`${path} L${xs(points.length - 1)},${H - P} L${xs(0)},${H - P} Z`} fill="rgba(37,99,235,.10)" />}
+      {points.length > 1 && <path d={path} fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinejoin="round" />}
+      {points.map((p, i) => <g key={p.label}><circle cx={xs(i)} cy={ys(p.v)} r="4.5" fill="#2563eb" /><text x={xs(i)} y={ys(p.v) - 9} textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a">{p.v.toFixed(2)}</text><text x={xs(i)} y={H + 12} textAnchor="middle" fontSize="10" fill="#64748b">{p.label}</text></g>)}
+    </svg>
+  )
+}
+
 function Dashboard({ dept }) {
-  const { selfEvals, studentEvals, deptEvals, trainers: all, deptNames, programs, criteriaOf, reset } = useStore()
+  const { selfEvals, studentEvals, deptEvals, allStudentEvals, trainers: all, deptNames, programs, reset } = useStore()
   const [year, setYear] = useState('')
   const [sem, setSem] = useState('')
   const [q, setQ] = useState('')
   const [dp, setDp] = useState('')
   const [pg, setPg] = useState('')
   const trainers = all.filter((t) => t.active && (!dept || t.dept === dept))
-  const inScope = (e) => (!year || e.year === year) && (!sem || e.semester === sem) && (!pg || e.program === pg)
-  const rows = trainers.map((t) => {
-    const sv = studentEvals.filter((e) => e.trainerId === t.id && inScope(e))
-    const se = selfEvals.filter((e) => e.trainerId === t.id && inScope(e))
-    return { t, n: sv.length, student: mean(sv.map((e) => avg(e.ratings))), self: mean(se.map((e) => avg(e.ratings))), status: se[0]?.status ?? 'none' }
-  })
+  const ids = new Set(trainers.map((t) => t.id))
+  const inScope = (e) => ids.has(e.trainerId) && (!year || e.year === year) && (!sem || e.semester === sem) && (!pg || e.program === pg)
+  const S = studentEvals.filter(inScope), D = deptEvals.filter(inScope), SE = selfEvals.filter(inScope)
+  const rows = trainers.map((t) => ({ t, sc: trainerScores(t.id, { studentEvals: S, deptEvals: D, selfEvals: SE }), n: S.filter((e) => e.trainerId === t.id).length }))
+  const scored = rows.filter((r) => r.sc.overall)
+  const overall = mean(scored.map((r) => r.sc.overall))
   const shown = rows.filter((r) => (!dp || r.t.dept === dp) && hit(q, r.t.name, r.t.phone || '', r.t.email, r.t.dept))
-  const scoped = studentEvals.filter((e) => trainers.some((t) => t.id === e.trainerId) && inScope(e))
-  const byProgram = programs.map((p) => ({ p, list: scoped.filter((e) => e.program === p.id) })).filter((x) => x.list.length)
-  const overall = mean(scoped.map((e) => avg(e.ratings)))
-  const pending = selfEvals.filter((e) => e.status === 'pending' && trainers.some((t) => t.id === e.trainerId)).length
-  const dist = [1, 2, 3, 4, 5].map((n) => scoped.reduce((a, e) => a + Object.values(e.ratings).filter((v) => v === n).length, 0))
-  const distMax = Math.max(...dist, 1)
-  const ranked = rows.filter((r) => r.n).sort((a, b) => b.student - a.student)
+  const ranked = [...scored].sort((a, b) => b.sc.overall - a.sc.overall)
+  const waitingSelf = selfEvals.filter((e) => e.status === 'pending' && ids.has(e.trainerId)).length
+  const waitingStudent = allStudentEvals.filter((e) => e.status === 'pending' && ids.has(e.trainerId)).length
+  const evaluatedPct = trainers.length ? Math.round((scored.length / trainers.length) * 100) : 0
+  const dist = [1, 2, 3, 4, 5].map((n) => S.reduce((a, e) => a + Object.values(e.ratings).filter((v) => v === n).length, 0))
+  const bands = Object.keys(BAND_COLORS).map((label) => ({ label, color: BAND_COLORS[label], value: scored.filter((r) => bandOf(r.sc.overall) === label).length }))
+  const byDept = (dept ? [dept] : deptNames).map((d) => ({ label: d, value: mean(scored.filter((r) => r.t.dept === d).map((r) => r.sc.overall)), note: `${rows.filter((r) => r.t.dept === d).length} trainers` }))
+  const byProgram = programs.map((p) => ({ label: p.name, value: mean([...S, ...D].filter((e) => e.program === p.id).map((e) => avg(e.ratings))), note: `${S.filter((e) => e.program === p.id).length} responses` })).filter((x) => x.value)
+  const byEmp = ['Fulltime', 'Part-time'].map((k) => ({ label: k === 'Fulltime' ? 'Full-time' : 'Part-time', value: mean(scored.filter((r) => r.t.employment === k).map((r) => r.sc.overall)), note: `${rows.filter((r) => r.t.employment === k).length} trainers` }))
+  const periods = [...new Set([...studentEvals, ...deptEvals].filter((e) => ids.has(e.trainerId) && (!pg || e.program === pg)).map((e) => `${e.year}|${e.semester}`))].sort()
+  const trend = periods.map((k) => { const [y, sm] = k.split('|'); const list = [...studentEvals, ...deptEvals].filter((e) => ids.has(e.trainerId) && e.year === y && e.semester === sm && (!pg || e.program === pg)); return { label: `${y.replace(' E.C', '')} · ${sm}`, v: mean(list.map((e) => avg(e.ratings))) } })
+  const activity = [['Student responses', S.length, '#2563eb'], ['Department evaluations', D.length, '#7c3aed'], ['Self evaluations', SE.length, '#0ea5e9']]
+  const actMax = Math.max(...activity.map((a) => a[1]), 1)
 
   const exportCsv = () => {
-    const head = ['Trainer', 'Department', 'Student responses', 'Student avg', 'Self avg', 'Self-eval status']
-    const lines = [head, ...rows.map((r) => [r.t.name, r.t.dept, r.n, r.student.toFixed(2), r.self.toFixed(2), r.status])]
+    const head = ['Trainer', 'Department', 'Employment', 'Student responses', 'Student avg', 'Department avg', 'Self avg', 'Overall']
+    const lines = [head, ...rows.map((r) => [r.t.name, r.t.dept, r.t.employment || '', r.n, r.sc.student.v.toFixed(2), r.sc.dept.v.toFixed(2), r.sc.self.v.toFixed(2), r.sc.overall.toFixed(2)])]
     const blob = new Blob([lines.map((l) => l.map((c) => `"${c}"`).join(',')).join('\n')], { type: 'text/csv' })
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'trainer-evaluation-summary.csv' })
     a.click()
     URL.revokeObjectURL(a.href)
   }
+  const person = (r) => <div className="person"><Avatar name={r.t.name} size={30} /><span><b>{r.t.name}</b><small>{r.t.dept}</small></span></div>
 
   return (
     <>
@@ -875,56 +953,81 @@ function Dashboard({ dept }) {
         <span className="spacer" />
         <button className="btn" onClick={exportCsv}><Icon name="download" size={16} /> Export CSV</button>
       </div>
-      <div className="kpis">
-        <Kpi icon="users" label="Trainers" value={trainers.length} />
-        <Kpi icon="edit" label="Student evaluations" value={scoped.length} accent="violet" />
-        <Kpi icon="star" label="Average rating" value={overall ? overall.toFixed(2) : '—'} accent="green" />
-        <Kpi icon="clock" label="Pending approvals" value={pending} accent="amber" />
+
+      <div className="hero-stats">
+        <div className="hero-main">
+          <small>Overall performance</small>
+          <div className="hero-v">{overall ? overall.toFixed(2) : '—'}<span> / 5</span></div>
+          <div className="hero-g">{gradeLabel(overall)}{overall ? ` · ${Math.round((overall / 5) * 100)}%` : ''}</div>
+          <Meter v={overall} />
+          <p>Weighted from students {WEIGHTS.student}%, department {WEIGHTS.dept}% and self {WEIGHTS.self}%.</p>
+        </div>
+        <div className="hero-grid">
+          <Kpi icon="users" label="Active trainers" value={trainers.length} />
+          <Kpi icon="check" label="Trainers evaluated" value={`${evaluatedPct}%`} accent="green" />
+          <Kpi icon="edit" label="Student responses" value={S.length} accent="violet" />
+          <Kpi icon="clock" label="Waiting for approval" value={waitingSelf + waitingStudent} accent="amber" />
+        </div>
       </div>
-      <div className="cols wide-left">
-        <Panel title="Trainer performance" sub="Average ratings across trainee evaluations." flush>
-          <div className="table-wrap"><table className="table">
-            <thead><tr><th>Trainer</th><th>Responses</th><th>Student rating</th><th>Self</th><th>Self-eval</th><th>Overall</th></tr></thead>
-            <tbody>
-              {shown.map((r) => (
-                <tr key={r.t.id}>
-                  <td><div className="person"><Avatar name={r.t.name} /><span><b>{r.t.name}</b><small>{r.t.dept}</small></span></div></td>
-                  <td>{r.n}</td>
-                  <td><div className="inline-meter"><Meter v={r.student} /><Score v={r.student} /></div></td>
-                  <td><Score v={r.self} /></td>
-                  <td>{r.status === 'none' ? <span className="muted">—</span> : <Badge status={r.status} />}</td>
-                  <td><Score v={trainerScores(r.t.id, { studentEvals, selfEvals, deptEvals }).overall} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table></div>
-          {!shown.length && <Empty icon="users" text="No trainers match your search." />}
+
+      <div className="cols three">
+        <Panel title="Performance bands" sub="Trainers by overall result">
+          <Donut parts={bands} center={scored.length} sub="trainers scored" />
         </Panel>
-        <div className="stack">
-          <Panel title="Top rated" sub="See the Top 10 page for the full ranking.">
+        <Panel title="Rating distribution" sub="Every student answer, 1 to 5">
+          <Columns values={dist} labels={['1', '2', '3', '4', '5']} colors={['#dc2626', '#fb923c', '#f59e0b', '#84cc16', '#16a34a']} />
+        </Panel>
+        <Panel title="Evaluation activity" sub="Submissions in scope">
+          <div className="barlist">
+            {activity.map(([label, n, color]) => (
+              <div key={label} className="bar-row act"><span className="bar-l">{label}</span><span className="meter"><i style={{ width: `${(n / actMax) * 100}%`, background: color }} /></span><b>{n}</b></div>
+            ))}
+          </div>
+          <p className="hint">{waitingStudent} student response{waitingStudent === 1 ? '' : 's'} and {waitingSelf} self evaluation{waitingSelf === 1 ? '' : 's'} are waiting for the department head.</p>
+        </Panel>
+      </div>
+
+      <div className="cols three">
+        <Panel title={dept ? 'Department result' : 'Result by department'} sub="Average overall score"><BarList items={byDept} /></Panel>
+        <Panel title="Result by program" sub="Students and department combined">
+          {byProgram.length ? <BarList items={byProgram} /> : <Empty icon="chart" text="No evaluations yet." />}
+        </Panel>
+        <Panel title="Full-time and part-time" sub="Average overall score"><BarList items={byEmp} /></Panel>
+      </div>
+
+      <div className="cols">
+        <Panel title="Trend by semester" sub="Average rating from students and the department">
+          {trend.length ? <TrendLine points={trend} /> : <Empty icon="chart" text="No evaluations yet." />}
+          {trend.length === 1 && <p className="hint">The line appears once there are results from a second semester.</p>}
+        </Panel>
+        <div className="cols two-lists">
+          <Panel title="Top performers" sub="Highest overall result">
             {!ranked.length && <Empty icon="star" text="No data" />}
-            {ranked.slice(0, 3).map((r, i) => (
-              <div key={r.t.id} className="rank"><span className="rank-n">{i + 1}</span><Avatar name={r.t.name} size={32} /><b>{r.t.name}</b><Score v={r.student} /></div>
-            ))}
+            {ranked.slice(0, 5).map((r, i) => <div key={r.t.id} className="rank"><span className="rank-n">{i + 1}</span>{person(r)}<Score v={r.sc.overall} /></div>)}
           </Panel>
-          <Panel title="Rating distribution" sub="All answers given">
-            {dist.map((c, i) => (
-              <div key={i} className="dist"><span>{i + 1}★</span><span className="meter"><i className={'s' + (i + 1)} style={{ width: `${(c / distMax) * 100}%` }} /></span><b>{c}</b></div>
-            ))}
+          <Panel title="Needs attention" sub="Lowest overall result">
+            {!ranked.length && <Empty icon="chart" text="No data" />}
+            {[...ranked].reverse().slice(0, 5).map((r, i) => <div key={r.t.id} className="rank"><span className="rank-n plain">{i + 1}</span>{person(r)}<Score v={r.sc.overall} /></div>)}
           </Panel>
         </div>
       </div>
-      <Panel title="Average by question" sub="Across all trainee evaluations in scope.">
-        {byProgram.map(({ p, list }) => (
-          <div key={p.id} className="bd-block">
-            <h4>{p.name}</h4>
-            {criteriaOf(p.id, 'student').map((c) => {
-              const v = mean(list.filter((e) => e.ratings[c.id]).map((e) => e.ratings[c.id]))
-              return <div key={c.id} className="metric"><span>{c.text}</span><Meter v={v} /><Score v={v} /></div>
-            })}
-          </div>
-        ))}
-        {!byProgram.length && <Empty icon="chart" text="No student evaluations in this scope." />}
+
+      <Panel title="All trainers" sub={`${shown.length} of ${rows.length} shown`} flush>
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>Trainer</th><th>Status</th><th>Responses</th><th>Students</th><th>Department</th><th>Self</th><th>Overall</th></tr></thead>
+          <tbody>
+            {shown.map((r) => (
+              <tr key={r.t.id}>
+                <td>{person(r)}</td>
+                <td>{r.t.employment || '—'}</td>
+                <td>{r.n}</td>
+                <td><Score v={r.sc.student.v} /></td><td><Score v={r.sc.dept.v} /></td><td><Score v={r.sc.self.v} /></td>
+                <td><div className="inline-meter"><Meter v={r.sc.overall} /><Score v={r.sc.overall} /></div></td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+        {!shown.length && <Empty icon="users" text="No trainers match your search." />}
       </Panel>
       {!dept && <button className="btn danger" onClick={() => confirm('Reset all demo data? Every user, evaluation and setting returns to the sample data.') && reset()}>Reset demo data</button>}
     </>
@@ -1840,10 +1943,10 @@ function Gate() {
   const [path, go] = useRoute()
   const nav = user ? NAV[user.role] : null
   const page = nav?.find(([k]) => PATHS[k] === path)
-  // Signed out -> /login. Signed in -> a page this role may open, else its first page.
-  const target = !user ? '/login' : page ? null : PATHS[nav[0][0]]
+  // Signed out: / is the public home page and /login the sign-in form. Signed in -> a page this role may open, else its first page.
+  const target = !user ? (path === '/' || path === '/login' ? null : '/') : page ? null : PATHS[nav[0][0]]
   useEffect(() => { if (target && target !== path) go(target, true) })
-  if (!user) return <Login />
+  if (!user) return path === '/login' ? <Login onBack={() => go('/')} /> : <Home onLogin={() => go('/login')} />
   if (!page) return null
   return <Shell key={user.id} page={page[0]} go={(k) => go(PATHS[k])} />
 }
