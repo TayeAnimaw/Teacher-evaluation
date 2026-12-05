@@ -56,6 +56,29 @@ const Period = ({ year, setYear, sem, setSem }) => (
 
 const ClearBtn = ({ active, onClick }) => active ? <button type="button" className="link" onClick={onClick}>Clear filters</button> : null
 
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    // Fallback for browsers/pages where the async clipboard API is unavailable.
+    const ta = Object.assign(document.createElement('textarea'), { value: text })
+    ta.style.position = 'fixed'; ta.style.opacity = '0'
+    document.body.appendChild(ta); ta.select()
+    document.execCommand('copy')
+    ta.remove()
+  }
+}
+
+function CopyButton({ text, label = 'Copy', className = 'link' }) {
+  const [done, setDone] = useState(false)
+  return (
+    <button type="button" className={className} title="Copy to clipboard"
+      onClick={async () => { await copyText(text); setDone(true); setTimeout(() => setDone(false), 1800) }}>
+      {done ? '✓ Copied' : label}
+    </button>
+  )
+}
+
 const tone = (v) => (!v ? 'none' : v >= 4 ? 'good' : v >= 3 ? 'mid' : 'low')
 
 /* ---------- icons ---------- */
@@ -73,6 +96,8 @@ const ICONS = {
   logout: 'M9 4H5v16h4M16 8l4 4-4 4M20 12H9',
   download: 'M12 3v12m0 0l-4-4m4 4l4-4M4 21h16',
   building: 'M4 21V5l8-2v18M12 9h8v12M8 8h.01M8 12h.01M8 16h.01M16 13h.01M16 17h.01M2 21h20',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z',
+  eyeOff: 'M3 3l18 18M10.6 6.1A9.8 9.8 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.2 3.7M6.6 6.7C3.9 8.4 2 12 2 12s4 7 10 7c1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 004.2 4.2',
   search: 'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z',
 }
@@ -945,7 +970,7 @@ function UserForm({ initial, onSave, onClose }) {
           <Field label="Full name"><input value={f.name} onChange={(e) => set('name')(e.target.value)} required /></Field>
           <div className="grid2">
             <Field label="Email address"><input type="email" value={f.email} onChange={(e) => set('email')(e.target.value)} required /></Field>
-            <Field label="Phone number"><input type="tel" placeholder="09XXXXXXXX" pattern="[0-9+ ()\-]{7,}" title="Enter a valid phone number" value={f.phone || ''} onChange={(e) => set('phone')(e.target.value)} required /></Field>
+            <Field label="Phone number"><input type="tel" placeholder="09XXXXXXXX" pattern="[+0-9 ]{7,}" title="Digits only, e.g. 0911223344" value={f.phone || ''} onChange={(e) => set('phone')(e.target.value)} required /></Field>
           </div>
           <Field label={editing ? 'New password' : 'Temporary password'} required={!editing} hint={editing ? 'Leave blank to keep the current password.' : 'Share this with the user; they can use it to sign in.'}>
             <input type="text" minLength={4} value={f.password || ''} onChange={(e) => set('password')(e.target.value)} required={!editing} />
@@ -1015,6 +1040,7 @@ function ProgramsPage() {
   const [edit, setEdit] = useState({ name: '', unitLabel: '' })
   const [msg, setMsg] = useState('')
   const [modal, setModal] = useState(null)
+  const [view, setView] = useState(null)
   const [show, setShow] = useState(false)
   const [q, setQ] = useState('')
   const [pg, setPg] = useState('')
@@ -1023,6 +1049,10 @@ function ProgramsPage() {
   const rows = access.filter((a) => (!pg || a.program === pg) && (!dp || a.dept === dp) && (!st || (st === 'open') === a.enabled) && hit(q, a.username, a.dept, programName(a.program)))
   const startOptions = [['', 'Blank – write the criteria from scratch'], ...TEMPLATES.map((t) => [t.id, `Template: ${t.name}`]), ...programs.map((p) => ['copy:' + p.id, `Copy criteria from ${p.name}`])]
   const missing = programs.length * deptNames.length - access.length
+  const loginText = (a) => `${programName(a.program)} · ${a.dept} (student login)
+Sign in: ${window.location.origin}/login
+Username: ${a.username}
+Password: ${a.password}`
 
   return (
     <>
@@ -1076,6 +1106,7 @@ function ProgramsPage() {
           <Pick value={st} onChange={setSt} all="Any status" options={[['open', 'Open'], ['closed', 'Closed']]} />
           <ClearBtn active={q || pg || dp || st} onClick={() => { setQ(''); setPg(''); setDp(''); setSt('') }} />
           <span className="spacer" />
+          {rows.length > 0 && <CopyButton label={`Copy all ${rows.length} logins`} text={rows.map(loginText).join('\n\n')} className="btn" />}
           <button className="link" onClick={() => setShow(!show)}>{show ? 'Hide passwords' : 'Show passwords'}</button>
         </div>
         <div className="table-wrap"><table className="table">
@@ -1087,6 +1118,7 @@ function ProgramsPage() {
                 <td><code>{a.username}</code></td><td><code>{show ? a.password : '••••••••'}</code></td>
                 <td><span className={'badge ' + (a.enabled ? 'approved' : 'rejected')}>{a.enabled ? 'open' : 'closed'}</span></td>
                 <td className="actions">
+                  <EyeBtn onClick={() => setView(a)} />
                   <button className="link" onClick={() => setModal(a)}>Edit</button>
                   <button className="link" onClick={() => setAccessOpen(a.id, !a.enabled)}>{a.enabled ? 'Close' : 'Open'}</button>
                   <button className="link red" onClick={() => confirm('Delete this student login?') && deleteAccess(a.id)}>Delete</button>
@@ -1098,6 +1130,12 @@ function ProgramsPage() {
         {!rows.length && <Empty icon="shield" text="No student logins match." />}
       </Panel>
       {modal && <AccessForm key={modal === 'new' ? 'new' : modal.id} initial={modal === 'new' ? null : modal} onClose={() => setModal(null)} onSave={(d) => (modal === 'new' ? addAccess(d) : updateAccess(modal.id, d))} />}
+      {view && (
+        <DetailsDialog
+          title="Student login" onClose={() => setView(null)} copy={loginText(view)}
+          rows={[['Program', programName(view.program)], ['Department', view.dept], ['Username', view.username], ['Status', view.enabled ? 'Open' : 'Closed']]}
+          secret={['Password', view.password]} />
+      )}
     </>
   )
 }
@@ -1213,6 +1251,53 @@ function CriteriaPage() {
   )
 }
 
+function DetailsDialog({ title, rows, secret, copy, onClose }) {
+  const [show, setShow] = useState(false)
+  return (
+    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal" role="dialog" aria-label={title}>
+        <div className="modal-head"><h2>{title}</h2><button type="button" className="x" aria-label="Close" onClick={onClose}>×</button></div>
+        <div className="modal-body">
+          <dl className="details">
+            {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || '—'}</dd></div>)}
+            {secret && (
+              <div>
+                <dt>{secret[0]}</dt>
+                <dd><code>{show ? secret[1] : '••••••••'}</code>
+                  <button type="button" className="icon-btn" title={show ? 'Hide' : 'Show'} aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(!show)}><Icon name={show ? 'eyeOff' : 'eye'} size={16} /></button>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </div>
+        <div className="modal-foot"><CopyButton label="Copy credentials" text={copy} className="btn primary" /><button className="btn" onClick={onClose}>Close</button></div>
+      </div>
+    </div>
+  )
+}
+
+const EyeBtn = ({ onClick }) => (
+  <button type="button" className="icon-btn" title="View details" aria-label="View details" onClick={onClick}><Icon name="eye" size={17} /></button>
+)
+
+function CredentialsDialog({ info, onClose }) {
+  const text = `Sign in: ${window.location.origin}/login
+Email: ${info.email}
+Password: ${info.password}`
+  return (
+    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-head"><h2>{info.isNew ? 'User registered' : 'Password updated'}</h2><button type="button" className="x" aria-label="Close" onClick={onClose}>×</button></div>
+        <div className="modal-body">
+          <p className="muted">Copy these credentials and share them with <b>{info.name}</b> ({ROLE_LABEL[info.role]}). You can view them again later with the eye icon.</p>
+          <pre className="cred-box">{text}</pre>
+        </div>
+        <div className="modal-foot"><CopyButton label="Copy credentials" text={text} className="btn primary" /><button className="btn" onClick={onClose}>Done</button></div>
+      </div>
+    </div>
+  )
+}
+
 function UserManagement() {
   const { users, user: me, addUser, updateUser, setActive, deleteUser, deptNames, programName } = useStore()
   const [q, setQ] = useState('')
@@ -1221,6 +1306,8 @@ function UserManagement() {
   const [st, setSt] = useState('')
   const [modal, setModal] = useState(null) // null | 'new' | user
   const [msg, setMsg] = useState('')
+  const [created, setCreated] = useState(null)
+  const [view, setView] = useState(null)
   const list = users.filter((u) =>
     (!role || u.role === role) && (!dp || u.dept === dp) &&
     (!st || (st === 'active') === u.active) &&
@@ -1261,6 +1348,7 @@ function UserManagement() {
                 <td>{u.createdAt}</td>
                 <td><span className={'badge ' + (u.active ? 'approved' : 'rejected')}>{u.active ? 'active' : 'inactive'}</span></td>
                 <td className="actions">
+                  <EyeBtn onClick={() => setView(u)} />
                   <button className="link" onClick={() => { setMsg(''); setModal(u) }}>Edit</button>
                   {u.id !== me.id && <button className="link" onClick={() => act(setActive(u.id, !u.active))}>{u.active ? 'Deactivate' : 'Activate'}</button>}
                   {u.id !== me.id && <button className="link red" onClick={() => confirm(`Delete ${u.name}? This cannot be undone.`) && act(deleteUser(u.id))}>Delete</button>}
@@ -1276,8 +1364,26 @@ function UserManagement() {
           key={modal === 'new' ? 'new' : modal.id}
           initial={modal === 'new' ? null : modal}
           onClose={() => setModal(null)}
-          onSave={(data) => (modal === 'new' ? addUser(data) : updateUser(modal.id, data))}
+          onSave={(data) => {
+            const r = modal === 'new' ? addUser(data) : updateUser(modal.id, data)
+            if (!r && data.password) setCreated({ name: data.name, email: data.email.trim().toLowerCase(), password: data.password, role: data.role ?? modal.role, isNew: modal === 'new' })
+            return r
+          }}
         />
+      )}
+      {created && <CredentialsDialog info={created} onClose={() => setCreated(null)} />}
+      {view && (
+        <DetailsDialog
+          title={view.name} onClose={() => setView(null)}
+          copy={`Sign in: ${window.location.origin}/login
+Email: ${view.email}
+Password: ${view.password}`}
+          rows={[
+            ['Role', ROLE_LABEL[view.role]], ['Email', view.email], ['Phone', view.phone], ['Department', view.dept || 'All departments'],
+            ...(view.role === 'trainer' ? [['Programs', (view.programs || []).map((id) => programName(id)).join(', ')], ['Employment', view.employment], ['Sex', view.sex]] : []),
+            ['Registered', view.createdAt], ['Status', view.active ? 'Active' : 'Inactive'],
+          ]}
+          secret={['Password', view.password]} />
       )}
     </>
   )

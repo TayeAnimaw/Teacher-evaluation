@@ -327,3 +327,25 @@ input:disabled, select:disabled { background: #f1f5f9; color: #64748b; cursor: n
 .table td:first-child, .table th:first-child { min-width: 170px; padding-left: 16px; }
 .actions .link { padding: 4px 6px; }
 .table td.actions { padding-right: 12px; }
+
+/* ---------- copy credentials ---------- */
+.cred-box { margin: 14px 0 4px; padding: 14px 16px; background: #0f172a; color: #e2e8f0; border-radius: 10px; font: 13.5px/1.7 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-all; user-select: all; }
+.modal-foot .btn.primary { margin-top: 0; }
+
+/* ---------- details dialog / icon buttons ---------- */
+.icon-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 0; background: none; color: var(--brand); border-radius: 8px; cursor: pointer; vertical-align: middle; }
+.icon-btn:hover { background: var(--brand-l); }
+.details { margin: 0; display: grid; gap: 0; }
+.details > div { display: grid; grid-template-columns: 130px 1fr; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px dashed #e8edf3; font-size: 14.5px; }
+.details > div:last-child { border-bottom: 0; }
+.details dt { color: var(--mu); font-size: 13px; } .details dd { margin: 0; font-weight: 600; word-break: break-word; }
+.details code { font-weight: 600; margin-right: 6px; }
+
+/* ---------- details dialog / icon buttons ---------- */
+.icon-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 0; background: none; color: var(--brand); border-radius: 8px; cursor: pointer; vertical-align: middle; }
+.icon-btn:hover { background: var(--brand-l); }
+.details { margin: 0; display: grid; gap: 0; }
+.details > div { display: grid; grid-template-columns: 130px 1fr; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px dashed #e8edf3; font-size: 14.5px; }
+.details > div:last-child { border-bottom: 0; }
+.details dt { color: var(--mu); font-size: 13px; } .details dd { margin: 0; font-weight: 600; word-break: break-word; }
+.details code { font-weight: 600; margin-right: 6px; }
