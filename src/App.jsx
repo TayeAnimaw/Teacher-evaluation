@@ -1504,7 +1504,7 @@ const NAV = {
   admin: [['dash', 'Dashboard', 'dashboard', 'Institution-wide trainer performance'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers by trainee feedback'], ['depts', 'Departments', 'building', 'Register departments, fields of profession and units of competency'], ['programs', 'Programs & logins', 'shield', 'Degree, Masters, TVET and the student login for each department'], ['criteria', 'Assessment criteria', 'check', 'Prepare the checklists used in every program'], ['users', 'User management', 'users', 'Register and manage trainers, department heads and administrators'], ['subs', 'All submissions', 'list', 'Every evaluation on record']],
   head: [['approve', 'Approvals', 'check', 'Review trainer self-evaluations'], ['deptEval', 'Evaluate trainers', 'edit', 'Give your department’s evaluation of each trainer'], ['dash', 'Department dashboard', 'dashboard', 'Performance of your department’s trainers'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers in your department'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
   student: [['eval', 'Evaluate a trainer', 'edit', 'Share anonymous feedback on your trainer']],
-  trainer: [['self', 'Self evaluation', 'edit', 'Assess your own training delivery'], ['mine', 'My submissions', 'list', 'Track approval status'], ['results', 'My results', 'chart', 'What trainees say about your training']],
+  trainer: [['self', 'Self evaluation', 'edit', 'Assess your own training delivery'], ['mine', 'My submissions', 'list', 'Track approval status'], ['letters', 'My result letter', 'list', 'View and download the letter with your evaluation result'], ['results', 'My results', 'chart', 'What trainees say about your training']],
 }
 
 function Shell({ page, go }) {
@@ -1515,7 +1515,7 @@ function Shell({ page, go }) {
     dash: <Dashboard dept={user.role === 'head' ? user.dept : ''} />,
     top: <TopTen dept={user.role === 'head' ? user.dept : ''} />,
     depts: <Departments />, programs: <ProgramsPage />, criteria: <CriteriaPage />, users: <UserManagement />, deptEval: <DeptEvalPage />, eval: <StudentForm />, subs: <Submissions />, approve: <Approvals />, self: <SelfEvalForm />,
-    mine: <MySelfEvals />, results: <MyResults />, letters: <LettersPage />,
+    mine: <MySelfEvals />, results: <MyResults />, letters: <LettersPage own={user.role === 'trainer'} />,
   }
   return (
     <div className="shell">

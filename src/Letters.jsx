@@ -14,6 +14,22 @@ function letterScores(id, { studentEvals, deptEvals }, year, semester) {
   return { student: s, dept: d, total: mean(parts) }
 }
 
+// Sample round stamp for the campus dean's office (placeholder, not an official seal).
+function Stamp() {
+  return (
+    <svg className="stamp" viewBox="0 0 120 120" width="110" height="110" role="img" aria-label="Sample stamp: Admas University, Meskel Campus">
+      <defs><path id="stamp-arc" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0" /></defs>
+      <circle cx="60" cy="60" r="56" fill="none" stroke="#1d4ed8" strokeWidth="3" />
+      <circle cx="60" cy="60" r="38" fill="none" stroke="#1d4ed8" strokeWidth="1.5" />
+      <text fontSize="10.5" fontWeight="700" fill="#1d4ed8" letterSpacing="1.2"><textPath href="#stamp-arc" startOffset="2%">ADMAS UNIVERSITY · MESKEL CAMPUS ·</textPath></text>
+      <text x="60" y="56" textAnchor="middle" fontSize="9" fontWeight="700" fill="#1d4ed8">CAMPUS DEAN</text>
+      <text x="60" y="68" textAnchor="middle" fontSize="8" fill="#1d4ed8">SAMPLE</text>
+    </svg>
+  )
+}
+
+const CC = ['Abubekir Abdu', 'Chalachew Argaw', 'Taye Animaw', 'Central Human Resource', 'Campus Dean Office']
+
 const f2 = (v) => (v ? v.toFixed(2) : '—')
 
 // The evaluation result notification sent to a trainer (Admas University letter layout).
@@ -44,36 +60,40 @@ function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
       </table>
       <p>Thank you for your work. Please continue to improve on the areas where your score is lower.</p>
       <div className="letter-sign"><b>{head.name}</b><span>Department Head, {dept}</span><span className="line">Signature: ______________</span></div>
-      <p className="letter-cc">CC: Central Human Resource · Campus Dean Office</p>
+      <div className="letter-dean">
+        <Stamp />
+        <div><b>Tadese Sewunet</b><span>Meskel Campus Dean</span><span>Admas University</span></div>
+      </div>
+      <p className="letter-cc"><b>CC:</b> {CC.join(' · ')}</p>
     </section>
   )
 }
 
-export default function LettersPage() {
+export default function LettersPage({ own = false }) {
   const store = useStore()
   const { user, trainers } = store
   const dept = user.dept
   const [year, setYear] = useState('')
   const [semester, setSemester] = useState('')
   const [q, setQ] = useState('')
-  const [pick, setPick] = useState(null) // trainer id, or 'all'
+  const [pick, setPick] = useState(own ? 'all' : null) // trainer id, or 'all'
   const [date] = useState(() => new Date().toLocaleDateString("en-GB"))
-  const list = trainers.filter((t) => t.active && (!dept || t.dept === dept) &&
+  const list = trainers.filter((t) => t.active && (own ? t.id === user.id : (!dept || t.dept === dept)) &&
     `${t.name} ${t.phone || ''} ${t.dept}`.toLowerCase().includes(q.trim().toLowerCase()))
   const rows = list.map((t) => ({ t, s: letterScores(t.id, store, year, semester) }))
   const shown = pick === 'all' ? rows : rows.filter((r) => r.t.id === pick)
-  const sheets = shown.map(({ t, s }) => <LetterSheet key={t.id} trainer={t} scores={s} year={year} semester={semester} head={user} date={date} dept={dept || t.dept} />)
+  const sheets = shown.map(({ t, s }) => <LetterSheet key={t.id} trainer={t} scores={s} year={year} semester={semester} head={own ? (store.users.find((u) => u.role === 'head' && u.active && u.dept === t.dept) || { name: 'Department Head' }) : user} date={date} dept={dept || t.dept} />)
   return (
     <>
       <div className="panel">
         <div className="toolbar pad no-print">
-          <input type="search" style={{ width: 240 }} placeholder="Search trainer…" aria-label="Search trainer" value={q} onChange={(e) => setQ(e.target.value)} />
+          {!own && <input type="search" style={{ width: 240 }} placeholder="Search trainer…" aria-label="Search trainer" value={q} onChange={(e) => setQ(e.target.value)} />}
           <select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year"><option value="">All years</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</select>
           <select value={semester} onChange={(e) => setSemester(e.target.value)} aria-label="Semester"><option value="">All semesters</option>{SEMESTERS.map((s) => <option key={s}>{s}</option>)}</select>
-          <button className="btn" disabled={!rows.length} onClick={() => { setPick('all'); setTimeout(() => window.print(), 50) }}>Download all (PDF)</button>
+          <button className="btn" disabled={!rows.length} onClick={() => { setPick('all'); setTimeout(() => window.print(), 50) }}>{own ? "Download my letter (PDF)" : "Download all (PDF)"}</button>
         </div>
         <table className="table">
-          <thead><tr><th>Trainer</th><th>Student</th><th>Department</th><th>Overall</th><th>Letter</th></tr></thead>
+          <thead><tr><th>Trainer</th><th>Student</th><th>Department</th><th>Overall</th><th>{own ? 'Result letter' : 'Letter'}</th></tr></thead>
           <tbody>
             {rows.map(({ t, s }) => (
               <tr key={t.id}>
