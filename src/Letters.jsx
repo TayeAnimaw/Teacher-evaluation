@@ -76,36 +76,38 @@ export default function LettersPage({ own = false }) {
   const [year, setYear] = useState('')
   const [semester, setSemester] = useState('')
   const [q, setQ] = useState('')
+  const [dsel, setDsel] = useState('')
   const [pick, setPick] = useState(null) // trainer id or 'all' being shown
   const [date] = useState(() => new Date().toLocaleDateString("en-GB"))
-  const list = trainers.filter((t) => t.active && (own ? t.id === user.id : (!dept || t.dept === dept)) &&
+  const list = trainers.filter((t) => t.active && (own ? t.id === user.id : (!dept || t.dept === dept)) && (!dsel || t.dept === dsel) &&
     `${t.name} ${t.phone || ''} ${t.dept}`.toLowerCase().includes(q.trim().toLowerCase()))
   const rows = list.map((t) => ({ t, s: letterScores(t.id, store, year, semester) }))
   const [preview, setPreview] = useState(false)
   const shown = pick === 'all' ? rows : rows.filter((r) => r.t.id === pick)
-  const sheets = shown.map(({ t, s }) => <LetterSheet key={t.id} trainer={t} scores={s} year={year} semester={semester} head={own ? (store.users.find((u) => u.role === 'head' && u.active && u.dept === t.dept) || { name: 'Department Head' }) : user} date={date} dept={dept || t.dept} />)
+  const sheets = shown.map(({ t, s }) => <LetterSheet key={t.id} trainer={t} scores={s} year={year} semester={semester} head={store.users.find((u) => u.role === 'head' && u.active && u.dept === t.dept) || { name: 'Department Head' }} date={date} dept={dept || t.dept} />)
   return (
     <>
       <div className="panel">
         <div className="toolbar pad no-print">
           {!own && <input type="search" style={{ width: 240 }} placeholder="Search trainer…" aria-label="Search trainer" value={q} onChange={(e) => setQ(e.target.value)} />}
+          {!own && !dept && <select value={dsel} onChange={(e) => setDsel(e.target.value)} aria-label="Department"><option value="">All departments</option>{store.deptNames.map((d) => <option key={d}>{d}</option>)}</select>}
           <select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year"><option value="">All years</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</select>
           <select value={semester} onChange={(e) => setSemester(e.target.value)} aria-label="Semester"><option value="">All semesters</option>{SEMESTERS.map((s) => <option key={s}>{s}</option>)}</select>
           <button className="btn" disabled={!rows.length} onClick={() => { setPick('all'); setPreview(false); setTimeout(() => window.print(), 50) }}>{own ? "Download my letter (PDF)" : "Download all (PDF)"}</button>
         </div>
         <table className="table">
-          <thead><tr><th>Trainer</th><th>Student</th><th>Department</th><th>Overall</th><th>{own ? 'Result letter' : 'Letter'}</th></tr></thead>
+          <thead><tr><th>Trainer</th><th>Department</th><th>Student</th><th>Department</th><th>Overall</th><th>{own ? 'Result letter' : 'Letter'}</th></tr></thead>
           <tbody>
             {rows.map(({ t, s }) => (
               <tr key={t.id}>
-                <td>{t.name}</td><td>{f2(s.student)}</td><td>{f2(s.dept)}</td><td><b>{f2(s.total)}</b></td>
+                <td>{t.name}</td><td>{t.dept}</td><td>{f2(s.student)}</td><td>{f2(s.dept)}</td><td><b>{f2(s.total)}</b></td>
                 <td>
                   <button className="btn ghost" onClick={() => { setPick(t.id); setPreview(true) }}>Preview</button>{' '}
                   <button className="btn" disabled={!s.total} onClick={() => { setPick(t.id); setPreview(false); setTimeout(() => window.print(), 50) }}>Download PDF</button>
                 </td>
               </tr>
             ))}
-            {!rows.length && <tr><td colSpan="5">No trainers match.</td></tr>}
+            {!rows.length && <tr><td colSpan="6">No trainers match.</td></tr>}
           </tbody>
         </table>
         <p className="hint no-print">“Download PDF” opens the print dialog — choose “Save as PDF” as the destination.</p>
