@@ -96,6 +96,9 @@ function load() {
       const st = JSON.parse(raw)
       // Older saves lack templates; newer built-in templates are added without touching the admin's own.
       const have = new Set((st.templates || []).map((t) => t.id))
+      // Saves made before the sample trainers got real names are renamed once.
+      const demo = new Map(TRAINERS.map((t) => [t.id, t]))
+      st.users = st.users.map((u) => (u.role === 'trainer' && demo.has(u.id) && /^Trainer [A-Z][a-z]+$/.test(u.name) ? { ...u, name: demo.get(u.id).name, sex: demo.get(u.id).sex } : u))
       return { ...st, templates: [...(st.templates || []), ...structuredClone(TEMPLATES).filter((t) => !have.has(t.id))] }
     }
   } catch { /* ignore corrupt storage */ }

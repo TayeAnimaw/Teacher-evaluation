@@ -9,18 +9,18 @@ export const FIELDS = {
 }
 
 export const TRAINERS = [
-  { id: 't1', name: 'Trainer One', dept: 'ICT', employment: 'Fulltime', sex: 'Male' },
-  { id: 't2', name: 'Trainer Two', dept: 'ICT', employment: 'Part-time', sex: 'Female' },
-  { id: 't3', name: 'Trainer Three', dept: 'Business and Finance', employment: 'Fulltime', sex: 'Female' },
-  { id: 't4', name: 'Trainer Four', dept: 'Business and Finance', employment: 'Fulltime', sex: 'Male' },
-  { id: 't5', name: 'Trainer Five', dept: 'Business and Finance', employment: 'Part-time', sex: 'Female' },
-  { id: 't6', name: 'Trainer Six', dept: 'ICT', employment: 'Fulltime', sex: 'Female' },
-  { id: 't7', name: 'Trainer Seven', dept: 'ICT', employment: 'Fulltime', sex: 'Male' },
-  { id: 't8', name: 'Trainer Eight', dept: 'Business and Finance', employment: 'Fulltime', sex: 'Male' },
-  { id: 't9', name: 'Trainer Nine', dept: 'ICT', employment: 'Part-time', sex: 'Male' },
-  { id: 't10', name: 'Trainer Ten', dept: 'Business and Finance', employment: 'Fulltime', sex: 'Female' },
-  { id: 't11', name: 'Trainer Eleven', dept: 'ICT', employment: 'Fulltime', sex: 'Female' },
-  { id: 't12', name: 'Trainer Twelve', dept: 'Business and Finance', employment: 'Part-time', sex: 'Male' },
+  { id: 't1', name: 'Eskadmas Melaku', dept: 'ICT', employment: 'Fulltime', sex: 'Male' },
+  { id: 't2', name: 'Taye A', dept: 'ICT', employment: 'Part-time', sex: 'Male' },
+  { id: 't3', name: 'Teshale', dept: 'Business and Finance', employment: 'Fulltime', sex: 'Male' },
+  { id: 't4', name: 'Shegaw', dept: 'Business and Finance', employment: 'Fulltime', sex: 'Male' },
+  { id: 't5', name: 'Gashaw', dept: 'Business and Finance', employment: 'Part-time', sex: 'Male' },
+  { id: 't6', name: 'Yosef', dept: 'ICT', employment: 'Fulltime', sex: 'Male' },
+  { id: 't7', name: 'Demelash', dept: 'ICT', employment: 'Fulltime', sex: 'Male' },
+  { id: 't8', name: 'Sisay', dept: 'Business and Finance', employment: 'Fulltime', sex: 'Male' },
+  { id: 't9', name: 'Tesfaye', dept: 'ICT', employment: 'Part-time', sex: 'Male' },
+  { id: 't10', name: 'Mulugeta', dept: 'Business and Finance', employment: 'Fulltime', sex: 'Male' },
+  { id: 't11', name: 'Getachew', dept: 'ICT', employment: 'Fulltime', sex: 'Male' },
+  { id: 't12', name: 'Bekele', dept: 'Business and Finance', employment: 'Part-time', sex: 'Male' },
 ]
 
 export const UNITS = [
