@@ -468,6 +468,9 @@ function ResultsView({ trainer: user, manage = false }) {
   const [sem, setSem] = useState('')
   const [pg, setPg] = useState('')
   const [tab, setTab] = useState('student')
+  const [avgOpen, setAvgOpen] = useState(false)
+  // Trainers see the averages straight away; admins and heads already have the individual submissions, so the averages are on request.
+  const showAvg = !manage || avgOpen
   const inP = (e) => (!year || e.year === year) && (!sem || e.semester === sem) && (!pg || e.program === pg)
   const studentEvals = sAll.filter((e) => inP(e) && isCounted(e)), selfEvals = seAll.filter(inP), deptEvals = dAll.filter(inP)
   const sc = trainerScores(user.id, { studentEvals, selfEvals, deptEvals })
@@ -521,10 +524,15 @@ function ResultsView({ trainer: user, manage = false }) {
           </button>
         ))}
       </div>
+      {manage && (
+        <button type="button" className="btn" onClick={() => setAvgOpen(!avgOpen)} aria-expanded={avgOpen}>
+          {avgOpen ? 'Hide criteria averages' : 'Show criteria averages (average of all submissions per statement)'}
+        </button>
+      )}
       {tab === 'student' && (
         <>
           {!stu.length && <Panel><Empty icon="chart" text="No student evaluations for the selected filters." /></Panel>}
-          {mine.filter((p) => stu.some((e) => e.program === p.id)).map((p) => <ProgramBreakdown key={p.id} only="student" program={p} stu={stu.filter((e) => e.program === p.id)} dep={[]} self={[]} />)}
+          {showAvg && mine.filter((p) => stu.some((e) => e.program === p.id)).map((p) => <ProgramBreakdown key={p.id} only="student" program={p} stu={stu.filter((e) => e.program === p.id)} dep={[]} self={[]} />)}
           {manage && <SubmissionList kind="student" items={stuAll} title="Individual student submissions" sub="Each response is anonymous. Only approved responses count towards the score; approve or reject each one." />}
           {!manage && !!stu.length && (
             <Panel title="Student responses" sub="Many students can evaluate the same course and section; responses are grouped and anonymous." flush>
@@ -545,7 +553,7 @@ function ResultsView({ trainer: user, manage = false }) {
       {tab === 'dept' && (
         <>
           {!dep.length && <Panel><Empty icon="chart" text="No department evaluations for the selected filters." /></Panel>}
-          {mine.filter((p) => dep.some((e) => e.program === p.id)).map((p) => <ProgramBreakdown key={p.id} only="dept" program={p} stu={[]} dep={dep.filter((e) => e.program === p.id)} self={[]} />)}
+          {showAvg && mine.filter((p) => dep.some((e) => e.program === p.id)).map((p) => <ProgramBreakdown key={p.id} only="dept" program={p} stu={[]} dep={dep.filter((e) => e.program === p.id)} self={[]} />)}
           {manage && <SubmissionList kind="dept" items={dep} title="Department evaluations" sub="Given by the department head. Open one to see every rating." />}
           {!manage && !!dep.length && (
             <Panel title="Department evaluations" sub="Given by the department head." flush>
@@ -560,7 +568,7 @@ function ResultsView({ trainer: user, manage = false }) {
       {tab === 'self' && (
         <>
           {!self.length && <Panel><Empty icon="chart" text="No self evaluations for the selected filters." /></Panel>}
-          {mine.filter((p) => approvedSelf.some((e) => e.program === p.id)).map((p) => <ProgramBreakdown key={p.id} only="self" program={p} stu={[]} dep={[]} self={approvedSelf.filter((e) => e.program === p.id)} />)}
+          {showAvg && mine.filter((p) => approvedSelf.some((e) => e.program === p.id)).map((p) => <ProgramBreakdown key={p.id} only="self" program={p} stu={[]} dep={[]} self={approvedSelf.filter((e) => e.program === p.id)} />)}
           {manage && <SubmissionList kind="self" items={self} title="Self evaluations" sub="Approve or reject each one. Only approved self evaluations count." />}
           {!manage && !!self.length && (
             <Panel title="Self evaluations" sub="Only approved ones count towards the overall score." flush>
