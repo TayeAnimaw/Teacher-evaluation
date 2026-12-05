@@ -423,3 +423,10 @@ aside .logo small { font-size: 11px; font-weight: 500; color: #94a3b8; letter-sp
 .profile-card .avatar { width: 72px; height: 72px; }
 .trainer-results .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 900px) { .trainer-split { grid-template-columns: 1fr; } .profile-card { position: static; } }
+
+/* Sidebar: the menu scrolls when it is taller than the screen; logo, user and sign-out stay put */
+aside nav { overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
+aside nav::-webkit-scrollbar { width: 6px; }
+aside nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,.25); border-radius: 6px; }
+aside .logo, aside .me, aside .signout { flex-shrink: 0; }
+@media (max-width: 860px) { aside nav { overflow-y: visible; overflow-x: auto; } }
