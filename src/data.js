@@ -109,6 +109,9 @@ export const DEPT_QUESTIONS = [
 // How the three sources combine into the overall total (must add up to 100).
 export const WEIGHTS = { student: 50, dept: 30, self: 20 }
 
+// Student responses count towards scores once approved (older records have no status and count).
+export const isCounted = (e) => !e.status || e.status === 'approved'
+
 export const gradeLabel = (v) =>
   !v ? 'Not rated' : v >= 4.5 ? 'Excellent' : v >= 4 ? 'Very good' : v >= 3.5 ? 'Good' : v >= 3 ? 'Satisfactory' : 'Needs improvement'
 

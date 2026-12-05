@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import {
-  DEMO_USERS, DEPARTMENTS, TEMPLATES, FIELDS, SEED_PROGRAMS, SEED_UNITS, TRAINERS, buildSeedCriteria, templateCriteria,
+  DEMO_USERS, DEPARTMENTS, TEMPLATES, isCounted, FIELDS, SEED_PROGRAMS, SEED_UNITS, TRAINERS, buildSeedCriteria, templateCriteria,
 } from './data'
 
 const Ctx = createContext(null)
@@ -151,6 +151,9 @@ export function StoreProvider({ children }) {
 
   const api = {
     ...state,
+    // Scores use only approved student responses; the raw list (with pending and rejected) is allStudentEvals.
+    allStudentEvals: state.studentEvals,
+    studentEvals: state.studentEvals.filter(isCounted),
     user,
     trainers,
     deptNames,
@@ -438,7 +441,7 @@ export function StoreProvider({ children }) {
     },
     addStudentEval(e) {
       // Anonymous: no user id is stored with a student response.
-      set((s) => ({ ...s, studentEvals: [{ ...e, id: 'sv' + Date.now() + Math.random().toString(36).slice(2, 6), date: today() }, ...s.studentEvals] }))
+      set((s) => ({ ...s, studentEvals: [{ ...e, id: 'sv' + Date.now() + Math.random().toString(36).slice(2, 6), date: today(), status: 'pending' }, ...s.studentEvals] }))
     },
     addDeptEval(e) {
       set((s) => ({ ...s, deptEvals: [{ ...e, id: 'de' + Date.now(), date: today() }, ...s.deptEvals] }))

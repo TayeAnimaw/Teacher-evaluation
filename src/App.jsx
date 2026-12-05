@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { StoreProvider, useStore } from './store'
 import LettersPage from './Letters'
 import {
-  CRITERIA_TYPES, RATING_LABELS, ROLE_LABEL, SECTIONS, SEMESTERS, WEIGHTS, YEARS, avg, gradeLabel,
+  CRITERIA_TYPES, RATING_LABELS, ROLE_LABEL, SECTIONS, SEMESTERS, WEIGHTS, YEARS, avg, gradeLabel, isCounted,
 } from './data'
 import './index.css'
 
@@ -415,17 +415,65 @@ function MyResults() {
   return <ResultsView trainer={user} />
 }
 
+// Every individual submission for one trainer. Admins and department heads can open each one and approve or reject it.
+function SubmissionList({ kind, items, title, sub }) {
+  const { user, programName, unitTitle, updateEvaluation, review, deleteEvaluation } = useStore()
+  const [open, setOpen] = useState('')
+  const [edit, setEdit] = useState(null)
+  const [lim, setLim] = useState(25)
+  const rows = [...items].sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+  const decide = (e, status) => (kind === 'self' ? review(e.id, status, e.headNote || '') : updateEvaluation(kind, e.id, { status }))
+  const reviewable = kind !== 'dept'
+  return (
+    <Panel title={title} sub={sub} flush>
+      <div className="table-wrap"><table className="table">
+        <thead><tr><th>#</th><th>Date</th><th>Period</th><th>Program</th><th>Course</th><th>Score</th>{reviewable && <th>Status</th>}<th /></tr></thead>
+        <tbody>
+          {rows.slice(0, lim).map((e, i) => (
+            <Fragment key={e.id}>
+              <tr>
+                <td>{i + 1}</td><td>{e.date}</td><td>{e.year} · {e.semester}</td><td>{programName(e.program)}</td>
+                <td>{e.unitId ? unitTitle(e.unitId) : '—'}{e.section ? ` · ${e.section}` : ''}</td><td><Score v={avg(e.ratings)} /></td>
+                {reviewable && <td><Badge status={e.status || 'approved'} /></td>}
+                <td className="actions">
+                  <button className="link" onClick={() => setOpen(open === e.id ? '' : e.id)}>{open === e.id ? 'Hide' : 'View'}</button>
+                  {reviewable && (e.status || 'approved') !== 'approved' && <button className="link" onClick={() => decide(e, 'approved')}>Approve</button>}
+                  {reviewable && (e.status || 'approved') !== 'rejected' && <button className="link red" onClick={() => decide(e, 'rejected')}>Reject</button>}
+                  {user.role === 'admin' && <button className="link" onClick={() => setEdit(e)}>Edit</button>}
+                  {user.role === 'admin' && <button className="link red" onClick={() => confirm('Delete this submission? This cannot be undone.') && deleteEvaluation(kind, e.id)}>Delete</button>}
+                </td>
+              </tr>
+              {open === e.id && (
+                <tr className="expand"><td colSpan={reviewable ? 8 : 7}>
+                  <CriteriaReadout rec={e} type={kind} />
+                  {e.comment && <blockquote>“{e.comment}”</blockquote>}
+                  {e.headNote && <p className="hint">Head's note: {e.headNote}</p>}
+                </td></tr>
+              )}
+            </Fragment>
+          ))}
+          {!rows.length && <tr><td colSpan="8">None for the selected filters.</td></tr>}
+        </tbody>
+      </table></div>
+      {rows.length > lim && <div className="more-row"><button className="btn" onClick={() => setLim(lim + 25)}>Show more ({rows.length - lim} left)</button></div>}
+      {edit && <EvalEditDialog key={edit.id} kind={kind} rec={edit} onClose={() => setEdit(null)} />}
+    </Panel>
+  )
+}
+
 // Everything students, the department and the trainer said about one trainer.
-function ResultsView({ trainer: user }) {
-  const { studentEvals: sAll, selfEvals: seAll, deptEvals: dAll, programs, programName, unitTitle } = useStore()
+function ResultsView({ trainer: user, manage = false }) {
+  const { allStudentEvals: sAll, selfEvals: seAll, deptEvals: dAll, programs, programName, unitTitle } = useStore()
   const [year, setYear] = useState('')
   const [sem, setSem] = useState('')
   const [pg, setPg] = useState('')
   const [tab, setTab] = useState('student')
   const inP = (e) => (!year || e.year === year) && (!sem || e.semester === sem) && (!pg || e.program === pg)
-  const studentEvals = sAll.filter(inP), selfEvals = seAll.filter(inP), deptEvals = dAll.filter(inP)
+  const studentEvals = sAll.filter((e) => inP(e) && isCounted(e)), selfEvals = seAll.filter(inP), deptEvals = dAll.filter(inP)
   const sc = trainerScores(user.id, { studentEvals, selfEvals, deptEvals })
   const stu = studentEvals.filter((e) => e.trainerId === user.id)
+  const stuAll = sAll.filter((e) => inP(e) && e.trainerId === user.id)
+  const stuWaiting = stuAll.filter((e) => e.status === 'pending').length
   const dep = deptEvals.filter((e) => e.trainerId === user.id)
   const self = selfEvals.filter((e) => e.trainerId === user.id)
   const approvedSelf = self.filter((e) => e.status === 'approved')
@@ -438,7 +486,7 @@ function ResultsView({ trainer: user }) {
     return acc
   }, {})).map((g) => ({ ...g, v: g.sum / g.n }))
   const sources = [
-    { key: 'student', title: 'Students', note: `${sc.student.n} evaluation${sc.student.n === 1 ? '' : 's'}`, icon: 'users' },
+    { key: 'student', title: 'Students', note: `${sc.student.n} approved${stuWaiting ? `, ${stuWaiting} awaiting approval` : ''}`, icon: 'users' },
     { key: 'dept', title: 'Department', note: `${sc.dept.n} evaluation${sc.dept.n === 1 ? '' : 's'}`, icon: 'shield' },
     { key: 'self', title: 'Self evaluation', note: `${sc.self.n} approved${self.length > approvedSelf.length ? `, ${self.length - approvedSelf.length} awaiting approval` : ''}`, icon: 'user' },
   ]
@@ -477,7 +525,8 @@ function ResultsView({ trainer: user }) {
         <>
           {!stu.length && <Panel><Empty icon="chart" text="No student evaluations for the selected filters." /></Panel>}
           {mine.filter((p) => stu.some((e) => e.program === p.id)).map((p) => <ProgramBreakdown key={p.id} only="student" program={p} stu={stu.filter((e) => e.program === p.id)} dep={[]} self={[]} />)}
-          {!!stu.length && (
+          {manage && <SubmissionList kind="student" items={stuAll} title="Individual student submissions" sub="Each response is anonymous. Only approved responses count towards the score; approve or reject each one." />}
+          {!manage && !!stu.length && (
             <Panel title="Student responses" sub="Many students can evaluate the same course and section; responses are grouped and anonymous." flush>
               <table className="table">
                 <thead><tr><th>Responses</th><th>Last given</th><th>Period</th><th>Program</th><th>Course</th><th>Average</th></tr></thead>
@@ -487,17 +536,18 @@ function ResultsView({ trainer: user }) {
               </table>
             </Panel>
           )}
-          <Panel title="Student comments" sub="Anonymous.">
+          {!manage && <Panel title="Student comments" sub="Anonymous.">
             {stu.filter((e) => e.comment).map((e) => <blockquote key={e.id}>“{e.comment}”<small>Student · {e.date}</small></blockquote>)}
             {!stu.some((e) => e.comment) && <Empty icon="edit" text="No student comments yet." />}
-          </Panel>
+          </Panel>}
         </>
       )}
       {tab === 'dept' && (
         <>
           {!dep.length && <Panel><Empty icon="chart" text="No department evaluations for the selected filters." /></Panel>}
           {mine.filter((p) => dep.some((e) => e.program === p.id)).map((p) => <ProgramBreakdown key={p.id} only="dept" program={p} stu={[]} dep={dep.filter((e) => e.program === p.id)} self={[]} />)}
-          {!!dep.length && (
+          {manage && <SubmissionList kind="dept" items={dep} title="Department evaluations" sub="Given by the department head. Open one to see every rating." />}
+          {!manage && !!dep.length && (
             <Panel title="Department evaluations" sub="Given by the department head." flush>
               <table className="table">
                 <thead><tr><th>Date</th><th>Period</th><th>Program</th><th>Score</th><th>Comment</th></tr></thead>
@@ -511,7 +561,8 @@ function ResultsView({ trainer: user }) {
         <>
           {!self.length && <Panel><Empty icon="chart" text="No self evaluations for the selected filters." /></Panel>}
           {mine.filter((p) => approvedSelf.some((e) => e.program === p.id)).map((p) => <ProgramBreakdown key={p.id} only="self" program={p} stu={[]} dep={[]} self={approvedSelf.filter((e) => e.program === p.id)} />)}
-          {!!self.length && (
+          {manage && <SubmissionList kind="self" items={self} title="Self evaluations" sub="Approve or reject each one. Only approved self evaluations count." />}
+          {!manage && !!self.length && (
             <Panel title="Self evaluations" sub="Only approved ones count towards the overall score." flush>
               <table className="table">
                 <thead><tr><th>Date</th><th>Period</th><th>Program</th><th>Course</th><th>Score</th><th>Status</th><th>Head's note</th></tr></thead>
@@ -585,7 +636,7 @@ function TrainersPage() {
                   </ul>
                 </div>
                 <div className="trainer-results">
-                  <ResultsView trainer={cur} />
+                  <ResultsView trainer={cur} manage />
                 </div>
               </div>
             </div>
@@ -613,7 +664,7 @@ function StudentForm() {
   const total = criteria.length
   const answered = criteria.filter((c) => f.ratings[c.id]).length
 
-  if (done) return <Success title="Thank you for your feedback" text="Your evaluation was submitted anonymously and helps improve the quality of teaching." onAgain={() => { setDone(false); setF(blank) }} />
+  if (done) return <Success title="Thank you for your feedback" text="Your evaluation was submitted anonymously. The department head reviews it before it counts towards the trainer’s result." onAgain={() => { setDone(false); setF(blank) }} />
 
   return (
     <form onSubmit={(e) => {
@@ -1647,7 +1698,7 @@ function EvalEditDialog({ kind, rec, onClose }) {
 const PAGE = 50
 
 function Submissions() {
-  const { studentEvals, selfEvals, deptEvals, reset, trainerName, unitTitle, userOf, deptNames, programs, programName, deleteEvaluation } = useStore()
+  const { allStudentEvals: studentEvals, selfEvals, deptEvals, reset, trainerName, unitTitle, userOf, deptNames, programs, programName, deleteEvaluation } = useStore()
   const [q, setQ] = useState('')
   const [dp, setDp] = useState('')
   const [year, setYear] = useState('')
@@ -1683,9 +1734,9 @@ function Submissions() {
       </div>
       <Panel title="Student evaluations" sub={`${sv.length} of ${studentEvals.length} records. Many students can evaluate the same trainer and section; each response is a separate anonymous record.`} flush>
         <div className="table-wrap"><table className="table">
-          <thead><tr><th>Date</th><th>Trainer</th><th>Program</th><th>Unit</th><th>Dept</th><th>Section</th><th>Level</th><th>Period</th><th>Score</th><th /></tr></thead>
+          <thead><tr><th>Date</th><th>Trainer</th><th>Program</th><th>Unit</th><th>Dept</th><th>Section</th><th>Level</th><th>Period</th><th>Score</th><th>Status</th><th /></tr></thead>
           <tbody>{sv.slice(0, lim.student).map((e) => (
-            <tr key={e.id}><td>{e.date}</td><td><b>{trainerName(e.trainerId)}</b></td><td>{programName(e.program)}</td><td>{unitTitle(e.unitId)}</td><td>{userOf(e.trainerId)?.dept}</td><td>{e.section}</td><td>{e.level}</td><td>{e.year} · {e.semester}</td><td><Score v={avg(e.ratings)} /></td><Actions kind="student" e={e} /></tr>
+            <tr key={e.id}><td>{e.date}</td><td><b>{trainerName(e.trainerId)}</b></td><td>{programName(e.program)}</td><td>{unitTitle(e.unitId)}</td><td>{userOf(e.trainerId)?.dept}</td><td>{e.section}</td><td>{e.level}</td><td>{e.year} · {e.semester}</td><td><Score v={avg(e.ratings)} /></td><td><Badge status={e.status || 'approved'} /></td><Actions kind="student" e={e} /></tr>
           ))}</tbody>
         </table></div>
         {more('student', sv.length)}
