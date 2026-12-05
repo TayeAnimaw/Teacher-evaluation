@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import {
-  DEMO_USERS, DEPARTMENTS, FIELDS, SEED_PROGRAMS, SEED_UNITS, TRAINERS, buildSeedCriteria, templateCriteria,
+  DEMO_USERS, DEPARTMENTS, TEMPLATES, FIELDS, SEED_PROGRAMS, SEED_UNITS, TRAINERS, buildSeedCriteria, templateCriteria,
 } from './data'
 
 const Ctx = createContext(null)
@@ -81,6 +81,7 @@ function fresh() {
     userId: null,
     criteria,
     programs,
+    templates: structuredClone(TEMPLATES),
     // One shared student login per program + department, so students can only reach their own department.
     access: programs.flatMap((p) => DEPARTMENTS.map((dept) => ({ id: `a-${p.id}-${deptSlug(dept)}`, program: p.id, dept, ...accessLogin(p, dept), enabled: true }))),
     units: SEED_UNITS.map((u) => ({ ...u })),
@@ -91,7 +92,7 @@ function fresh() {
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return JSON.parse(raw)
+    if (raw) { const st = JSON.parse(raw); return st.templates ? st : { ...st, templates: structuredClone(TEMPLATES) } }
   } catch { /* ignore corrupt storage */ }
   return fresh()
 }
@@ -103,7 +104,7 @@ export function StoreProvider({ children }) {
   const [state, setState] = useState(load)
   useEffect(() => localStorage.setItem(KEY, JSON.stringify(state)), [state])
 
-  const { users, departments, units, programs, criteria, access } = state
+  const { users, departments, units, programs, criteria, access, templates } = state
   const session = state.userId?.startsWith(STUDENT_PREFIX) ? access.find((a) => a.id === state.userId.slice(STUDENT_PREFIX.length)) : null
   const sessionProgram = session && programs.find((p) => p.id === session.program)
   const user = session
@@ -276,7 +277,7 @@ export function StoreProvider({ children }) {
       const id = newId('p')
       let rows = []
       if (start?.startsWith('copy:')) rows = criteria.filter((c) => c.program === start.slice(5)).map((c, i) => ({ ...c, id: `${id}-${i}`, program: id }))
-      else if (start) rows = templateCriteria(start, id)
+      else if (start) rows = templateCriteria(templates.find((t) => t.id === start), id)
       set((s) => ({
         ...s,
         programs: [...s.programs, { id, name: name.trim(), unitLabel: unitLabel.trim() || 'Course', levelLabel: 'Level', levels: [1, 2, 3, 4] }],
@@ -367,11 +368,48 @@ export function StoreProvider({ children }) {
     },
     // Load a built-in template into a program (one type, or all types when type is ''). Existing items are kept.
     applyTemplate(templateId, pid, type) {
-      const rows = templateCriteria(templateId, pid).filter((c) => !type || c.type === type)
+      const rows = templateCriteria(templates.find((t) => t.id === templateId), pid).filter((c) => !type || c.type === type)
       const have = new Set(criteria.filter((c) => c.program === pid).map((c) => c.type + '|' + c.text.toLowerCase()))
       const add = rows.filter((c) => !have.has(c.type + '|' + c.text.toLowerCase()))
       if (!add.length) return 'Nothing added: those criteria already exist in this program.'
       set((s) => ({ ...s, criteria: [...s.criteria, ...add] }))
+      return ''
+    },
+    // --- templates (administrator only): reusable checklists that programs are filled from ---
+    // from: '' for an empty template, or a program id to snapshot that program's current criteria.
+    addTemplate({ name, from }) {
+      if (!name.trim()) return 'Template name is required.'
+      if (templates.some((t) => t.name.toLowerCase() === name.trim().toLowerCase())) return 'A template with this name already exists.'
+      const pick = (type) => criteria.filter((c) => c.program === from && c.type === type).map((c) => [c.group || '', c.text])
+      const tpl = { id: newId('tpl'), name: name.trim(), student: from ? pick('student') : [], self: from ? pick('self') : [], dept: from ? pick('dept') : [] }
+      set((s) => ({ ...s, templates: [...s.templates, tpl] }))
+      return ''
+    },
+    renameTemplate(id, name) {
+      if (!name.trim()) return 'Template name is required.'
+      if (templates.some((t) => t.name.toLowerCase() === name.trim().toLowerCase() && t.id !== id)) return 'A template with this name already exists.'
+      set((s) => ({ ...s, templates: s.templates.map((t) => (t.id === id ? { ...t, name: name.trim() } : t)) }))
+      return ''
+    },
+    deleteTemplate(id) { set((s) => ({ ...s, templates: s.templates.filter((t) => t.id !== id) })) },
+    // Items are [group, text] pairs. action: add {group,text} | update {index,group,text} | remove {index} | move {index,dir}
+    editTemplateItems(id, type, action, a) {
+      const cur = templates.find((t) => t.id === id)
+      const list = [...cur[type]]
+      if (action === 'add') {
+        if (!a.text.trim()) return 'Write the statement first.'
+        if (list.some(([, t]) => t.toLowerCase() === a.text.trim().toLowerCase())) return 'This statement is already in the template.'
+        list.push([a.group.trim(), a.text.trim()])
+      } else if (action === 'update') {
+        if (!a.text.trim()) return 'The statement cannot be empty.'
+        list[a.index] = [a.group.trim(), a.text.trim()]
+      } else if (action === 'remove') list.splice(a.index, 1)
+      else if (action === 'move') {
+        const j = a.index + a.dir
+        if (j < 0 || j >= list.length) return ''
+        ;[list[a.index], list[j]] = [list[j], list[a.index]]
+      }
+      set((s) => ({ ...s, templates: s.templates.map((t) => (t.id === id ? { ...t, [type]: list } : t)) }))
       return ''
     },
     // Copy another program's criteria (one type, or all when type is '').

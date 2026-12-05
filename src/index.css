@@ -402,3 +402,12 @@ aside .logo small { font-size: 11px; font-weight: 500; color: #94a3b8; letter-sp
 .modal.wide .modal-body { overflow: auto; background: #f8fafc; }
 .table tr.clickable { cursor: pointer; }
 .table tr.clickable:hover { background: var(--brand-l); }
+.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch .track { width: 38px; height: 22px; border-radius: 22px; background: #cbd5e1; position: relative; transition: .15s; flex: 0 0 38px; }
+.switch .track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: .15s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.switch input:checked + .track { background: #16a34a; }
+.switch input:checked + .track::after { left: 19px; }
+.switch input:focus-visible + .track { outline: 2px solid var(--brand); outline-offset: 2px; }
+.switch.locked { opacity: .55; cursor: not-allowed; }
+.switch .sw-l { color: #334155; }

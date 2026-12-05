@@ -244,8 +244,8 @@ export const CRITERIA_TYPES = [
 ]
 
 // Criteria rows for one template, all three types, ready to attach to a program.
-export function templateCriteria(templateId, programId) {
-  const tpl = TEMPLATES.find((t) => t.id === templateId)
+export function templateCriteria(templateOrId, programId) {
+  const tpl = typeof templateOrId === 'string' ? TEMPLATES.find((t) => t.id === templateOrId) : templateOrId
   if (!tpl) return []
   return CRITERIA_TYPES.flatMap(([type]) =>
     tpl[type].map(([group, text], i) => ({ id: `c-${programId}-${type}-${i}-${Math.random().toString(36).slice(2, 6)}`, program: programId, type, group, text })))

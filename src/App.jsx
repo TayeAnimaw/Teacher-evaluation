@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { StoreProvider, useStore } from './store'
 import LettersPage from './Letters'
 import {
-  CRITERIA_TYPES, RATING_LABELS, ROLE_LABEL, SECTIONS, SEMESTERS, TEMPLATES, WEIGHTS, YEARS, avg, gradeLabel,
+  CRITERIA_TYPES, RATING_LABELS, ROLE_LABEL, SECTIONS, SEMESTERS, WEIGHTS, YEARS, avg, gradeLabel,
 } from './data'
 import './index.css'
 
@@ -1248,8 +1248,109 @@ function CriteriaRow({ c, i, n }) {
   )
 }
 
+function TemplateItem({ tpl, type, item, i, n }) {
+  const { editTemplateItems } = useStore()
+  const [edit, setEdit] = useState(false)
+  const [group, setGroup] = useState(item[0])
+  const [text, setText] = useState(item[1])
+  const [err, setErr] = useState('')
+  if (edit) {
+    return (
+      <div className="crit editing">
+        <input className="crit-g" placeholder="Group (optional)" value={group} onChange={(e) => setGroup(e.target.value)} />
+        <input value={text} onChange={(e) => setText(e.target.value)} />
+        <button className="btn primary" onClick={() => { const r = editTemplateItems(tpl.id, type, 'update', { index: i, group, text }); setErr(r); if (!r) setEdit(false) }}>Save</button>
+        <button className="btn" onClick={() => { setEdit(false); setGroup(item[0]); setText(item[1]); setErr('') }}>Cancel</button>
+        {err && <span className="error">{err}</span>}
+      </div>
+    )
+  }
+  return (
+    <div className="crit">
+      <span className="q-no">{i + 1}</span>
+      <span className="crit-text">{item[0] && <em className="crit-group">{item[0]} · </em>}{item[1]}</span>
+      <span className="crit-actions">
+        <button className="link" disabled={i === 0} onClick={() => editTemplateItems(tpl.id, type, 'move', { index: i, dir: -1 })} aria-label="Move up">↑</button>
+        <button className="link" disabled={i === n - 1} onClick={() => editTemplateItems(tpl.id, type, 'move', { index: i, dir: 1 })} aria-label="Move down">↓</button>
+        <button className="link" onClick={() => setEdit(true)}>Edit</button>
+        <button className="link red" onClick={() => confirm('Remove this statement from the template?') && editTemplateItems(tpl.id, type, 'remove', { index: i })}>Remove</button>
+      </span>
+    </div>
+  )
+}
+
+function TemplatesPage() {
+  const { templates, programs, addTemplate, renameTemplate, deleteTemplate, editTemplateItems } = useStore()
+  const [id, setId] = useState(templates[0]?.id || '')
+  const [type, setType] = useState('student')
+  const [q, setQ] = useState('')
+  const [text, setText] = useState('')
+  const [group, setGroup] = useState('')
+  const [err, setErr] = useState('')
+  const [nName, setNName] = useState('')
+  const [nFrom, setNFrom] = useState('')
+  const [nErr, setNErr] = useState('')
+  const [rename, setRename] = useState(null)
+  const tpl = templates.find((t) => t.id === id) ?? templates[0]
+  const items = tpl ? tpl[type] : []
+  const typeLabel = CRITERIA_TYPES.find(([k]) => k === type)[1]
+  return (
+    <>
+      <Panel title="Templates" sub="Reusable checklists. A template is not tied to any program; on the Assessment criteria page you pick a program and load a template into it.">
+        <div className="tabs-row">
+          {templates.map((t) => <button key={t.id} className={'ptab' + (tpl && t.id === tpl.id ? ' on' : '')} onClick={() => { setId(t.id); setErr(''); setRename(null) }}>{t.name}</button>)}
+        </div>
+        <h4 className="sub-h">New template</h4>
+        <form onSubmit={(e) => { e.preventDefault(); const r = addTemplate({ name: nName, from: nFrom }); setNErr(r); if (!r) { setNName(''); setNFrom('') } }}>
+          <div className="grid2">
+            <Field label="Template name"><input value={nName} onChange={(e) => setNName(e.target.value)} placeholder="e.g. Diploma checklist" required /></Field>
+            <Field label="Start from" required={false}>
+              <select value={nFrom} onChange={(e) => setNFrom(e.target.value)}>
+                <option value="">Empty – write it from scratch</option>
+                {programs.map((p) => <option key={p.id} value={p.id}>Copy of the {p.name} program’s criteria</option>)}
+              </select>
+            </Field>
+          </div>
+          {nErr && <p className="error">{nErr}</p>}
+          <button className="btn primary">Create template</button>
+        </form>
+      </Panel>
+      {tpl && (
+        <Panel title={tpl.name} sub="Edit the statements. Programs that already loaded this template keep their own copy." right={
+          <>
+            <button className="btn" onClick={() => setRename(rename === null ? tpl.name : null)}>Rename</button>{' '}
+            <button className="btn red" onClick={() => confirm(`Delete the template “${tpl.name}”? Programs keep any criteria they already loaded.`) && (deleteTemplate(tpl.id), setId(''))}>Delete template</button>
+          </>
+        }>
+          {rename !== null && (
+            <form className="inline-form" onSubmit={(e) => { e.preventDefault(); const r = renameTemplate(tpl.id, rename); setErr(r); if (!r) setRename(null) }}>
+              <input value={rename} onChange={(e) => setRename(e.target.value)} aria-label="Template name" required />
+              <button className="btn primary">Save name</button>
+            </form>
+          )}
+          <div className="tabs">
+            {CRITERIA_TYPES.map(([k, l]) => <button key={k} className={type === k ? 'on' : ''} onClick={() => { setType(k); setErr('') }}>{l}<em>{tpl[k].length}</em></button>)}
+          </div>
+          <Search value={q} onChange={setQ} placeholder={`Search ${typeLabel.toLowerCase()} statements…`} />
+          <div className="crit-list">
+            {items.map((it, i) => (hit(q, it[0], it[1]) ? <TemplateItem key={tpl.id + type + i + it[1]} tpl={tpl} type={type} item={it} i={i} n={items.length} /> : null))}
+            {!items.length && <Empty icon="list" text="No statements yet. Add the first one below." />}
+          </div>
+          <form className="crit-add" onSubmit={(e) => { e.preventDefault(); const r = editTemplateItems(tpl.id, type, 'add', { group, text }); setErr(r); if (!r) setText('') }}>
+            <input className="crit-g" placeholder="Group (optional)" value={group} onChange={(e) => setGroup(e.target.value)} />
+            <input placeholder={`Add a ${typeLabel.toLowerCase()} statement…`} value={text} onChange={(e) => setText(e.target.value)} />
+            <button className="btn primary">Add</button>
+          </form>
+          {err && <p className="error">{err}</p>}
+        </Panel>
+      )}
+      {!tpl && <Panel><Empty icon="list" text="No templates yet. Create one above." /></Panel>}
+    </>
+  )
+}
+
 function CriteriaPage() {
-  const { programs, criteria, criteriaOf, addCriterion, clearCriteria, applyTemplate, copyCriteria } = useStore()
+  const { programs, criteria, criteriaOf, addCriterion, clearCriteria, applyTemplate, copyCriteria, templates } = useStore()
   const [pid, setPid] = useState(programs[0]?.id || '')
   const [type, setType] = useState('student')
   const [q, setQ] = useState('')
@@ -1257,7 +1358,6 @@ function CriteriaPage() {
   const [group, setGroup] = useState('')
   const [msg, setMsg] = useState('')
   const [tpl, setTpl] = useState('')
-  const [from, setFrom] = useState('')
   const [scope, setScope] = useState('this')
   const prog = programs.find((p) => p.id === pid) ?? programs[0]
   if (!prog) return <Panel><Empty icon="list" text="Add a program first (Programs & logins)." /></Panel>
@@ -1282,17 +1382,14 @@ function CriteriaPage() {
         </div>
         <div className="crit-tools">
           <div>
-            <label className="tool-l">Start from a template</label>
+            <label className="tool-l">Fill {prog.name} from</label>
             <div className="inline-form">
-              <select value={tpl} onChange={(e) => setTpl(e.target.value)}><option value="">Choose template…</option>{TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
-              <button className="btn" disabled={!tpl} onClick={() => setMsg(applyTemplate(tpl, prog.id, scopeType))}>Load</button>
-            </div>
-          </div>
-          <div>
-            <label className="tool-l">Copy from another program</label>
-            <div className="inline-form">
-              <select value={from} onChange={(e) => setFrom(e.target.value)}><option value="">Choose program…</option>{programs.filter((p) => p.id !== prog.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-              <button className="btn" disabled={!from} onClick={() => setMsg(copyCriteria(from, prog.id, scopeType))}>Copy</button>
+              <select value={tpl} onChange={(e) => setTpl(e.target.value)} aria-label="Source of criteria">
+                <option value="">Choose a source…</option>
+                <optgroup label="Templates (see the Templates page)">{templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>
+                <optgroup label="Copy another program’s criteria">{programs.filter((p) => p.id !== prog.id).map((p) => <option key={p.id} value={'copy:' + p.id}>{p.name}</option>)}</optgroup>
+              </select>
+              <button className="btn" disabled={!tpl} onClick={() => setMsg(tpl.startsWith('copy:') ? copyCriteria(tpl.slice(5), prog.id, scopeType) : applyTemplate(tpl, prog.id, scopeType))}>Load into {prog.name}</button>
             </div>
           </div>
           <div>
@@ -1416,7 +1513,7 @@ function UserManagement() {
         </div>
         {msg && <p className="error pad">{msg}</p>}
         <div className="table-wrap"><table className="table">
-          <thead><tr><th>User</th><th>Phone</th><th>Role</th><th>Department</th><th>Programs</th><th>Registered</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>User</th><th>Phone</th><th>Role</th><th>Department</th><th>Programs</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>
             {list.map((u) => (
               <tr key={u.id} className={u.active ? '' : 'dim'}>
@@ -1425,12 +1522,15 @@ function UserManagement() {
                 <td><span className={'role-tag ' + u.role}>{ROLE_LABEL[u.role]}</span></td>
                 <td>{u.dept || 'All'}</td>
                 <td>{u.role === 'trainer' ? (u.programs || []).map((id) => programName(id)).join(', ') || '—' : '—'}</td>
-                <td>{u.createdAt}</td>
-                <td><span className={'badge ' + (u.active ? 'approved' : 'rejected')}>{u.active ? 'active' : 'inactive'}</span></td>
+                <td>
+                  <label className={'switch' + (u.id === me.id ? ' locked' : '')} title={u.id === me.id ? 'You cannot deactivate your own account' : u.active ? 'Click to deactivate' : 'Click to activate'}>
+                    <input type="checkbox" role="switch" checked={u.active} disabled={u.id === me.id} aria-label={`${u.name} active`} onChange={() => act(setActive(u.id, !u.active))} />
+                    <span className="track" /><span className="sw-l">{u.active ? 'Active' : 'Inactive'}</span>
+                  </label>
+                </td>
                 <td className="actions">
                   <EyeBtn onClick={() => setView(u)} />
                   <button className="link" onClick={() => { setMsg(''); setModal(u) }}>Edit</button>
-                  {u.id !== me.id && <button className="link" onClick={() => act(setActive(u.id, !u.active))}>{u.active ? 'Deactivate' : 'Activate'}</button>}
                   {u.id !== me.id && <button className="link red" onClick={() => confirm(`Delete ${u.name}? This cannot be undone.`) && act(deleteUser(u.id))}>Delete</button>}
                 </td>
               </tr>
@@ -1580,7 +1680,7 @@ function ProfileMenu() {
 }
 
 const NAV = {
-  admin: [['dash', 'Dashboard', 'dashboard', 'Institution-wide trainer performance'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers by trainee feedback'], ['trainers', 'Trainers', 'users', 'Every trainer with average scores and full evaluations'], ['depts', 'Departments', 'building', 'Register departments, fields of profession and units of competency'], ['programs', 'Programs & logins', 'shield', 'Degree, Masters, TVET and the student login for each department'], ['criteria', 'Assessment criteria', 'check', 'Prepare the checklists used in every program'], ['users', 'User management', 'users', 'Register and manage trainers, department heads and administrators'], ['subs', 'All submissions', 'list', 'Every evaluation on record'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
+  admin: [['dash', 'Dashboard', 'dashboard', 'Institution-wide trainer performance'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers by trainee feedback'], ['trainers', 'Trainers', 'users', 'Every trainer with average scores and full evaluations'], ['depts', 'Departments', 'building', 'Register departments, fields of profession and units of competency'], ['programs', 'Programs & logins', 'shield', 'Degree, Masters, TVET and the student login for each department'], ['templates', 'Templates', 'list', 'Reusable checklists to load into any program'], ['criteria', 'Assessment criteria', 'check', 'Pick a program and prepare its checklists'], ['users', 'User management', 'users', 'Register and manage trainers, department heads and administrators'], ['subs', 'All submissions', 'list', 'Every evaluation on record'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
   head: [['approve', 'Approvals', 'check', 'Review trainer self-evaluations'], ['deptEval', 'Evaluate trainers', 'edit', 'Give your department’s evaluation of each trainer'], ['dash', 'Department dashboard', 'dashboard', 'Performance of your department’s trainers'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers in your department'], ['trainers', 'Trainers', 'users', 'Your trainers with average scores and full evaluations'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
   student: [['eval', 'Evaluate a trainer', 'edit', 'Share anonymous feedback on your trainer']],
   trainer: [['self', 'Self evaluation', 'edit', 'Assess your own training delivery'], ['mine', 'My submissions', 'list', 'Track approval status'], ['letters', 'My result letter', 'list', 'View and download the letter with your evaluation result'], ['results', 'My results', 'chart', 'What trainees say about your training']],
@@ -1594,7 +1694,7 @@ function Shell({ page, go }) {
     dash: <Dashboard dept={user.role === 'head' ? user.dept : ''} />,
     top: <TopTen dept={user.role === 'head' ? user.dept : ''} />,
     depts: <Departments />, programs: <ProgramsPage />, criteria: <CriteriaPage />, users: <UserManagement />, deptEval: <DeptEvalPage />, eval: <StudentForm />, subs: <Submissions />, approve: <Approvals />, self: <SelfEvalForm />,
-    mine: <MySelfEvals />, results: <MyResults />, trainers: <TrainersPage />, letters: <LettersPage own={user.role === 'trainer'} />,
+    mine: <MySelfEvals />, results: <MyResults />, trainers: <TrainersPage />, templates: <TemplatesPage />, letters: <LettersPage own={user.role === 'trainer'} />,
   }
   return (
     <div className="shell">
@@ -1625,7 +1725,7 @@ function Shell({ page, go }) {
 
 // Each portal page has its own URL, e.g. /login, /dashboard, /users.
 const PATHS = {
-  dash: '/dashboard', top: '/top-10', depts: '/departments', programs: '/programs', criteria: '/criteria', users: '/users', subs: '/submissions',
+  dash: '/dashboard', top: '/top-10', depts: '/departments', programs: '/programs', criteria: '/criteria', templates: '/templates', users: '/users', subs: '/submissions',
   approve: '/approvals', letters: '/result-letters', trainers: '/trainers', deptEval: '/evaluate-trainers', self: '/self-evaluation', mine: '/my-submissions',
   results: '/my-results', eval: '/evaluate-trainer',
 }
