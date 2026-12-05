@@ -825,7 +825,7 @@ function DeptEvalPage() {
 }
 
 function Dashboard({ dept }) {
-  const { selfEvals, studentEvals, deptEvals, trainers: all, deptNames, programs, criteriaOf } = useStore()
+  const { selfEvals, studentEvals, deptEvals, trainers: all, deptNames, programs, criteriaOf, reset } = useStore()
   const [year, setYear] = useState('')
   const [sem, setSem] = useState('')
   const [q, setQ] = useState('')
@@ -918,6 +918,7 @@ function Dashboard({ dept }) {
         ))}
         {!byProgram.length && <Empty icon="chart" text="No student evaluations in this scope." />}
       </Panel>
+      {!dept && <button className="btn danger" onClick={() => confirm('Reset all demo data? Every user, evaluation and setting returns to the sample data.') && reset()}>Reset demo data</button>}
     </>
   )
 }
@@ -1695,76 +1696,6 @@ function EvalEditDialog({ kind, rec, onClose }) {
   )
 }
 
-const PAGE = 50
-
-function Submissions() {
-  const { allStudentEvals: studentEvals, selfEvals, deptEvals, reset, trainerName, unitTitle, userOf, deptNames, programs, programName, deleteEvaluation } = useStore()
-  const [q, setQ] = useState('')
-  const [dp, setDp] = useState('')
-  const [year, setYear] = useState('')
-  const [sem, setSem] = useState('')
-  const [st, setSt] = useState('')
-  const [pg, setPg] = useState('')
-  const [edit, setEdit] = useState(null) // { kind, rec }
-  const [lim, setLim] = useState({ student: PAGE, dept: PAGE, self: PAGE })
-  const base = (e) => {
-    const t = userOf(e.trainerId)
-    return (!dp || t?.dept === dp) && (!pg || e.program === pg) && (!year || e.year === year) && (!sem || e.semester === sem) &&
-      hit(q, trainerName(e.trainerId), t?.phone || '', t?.dept || '', programName(e.program), e.unitId ? unitTitle(e.unitId) : '', e.section || '')
-  }
-  const sv = studentEvals.filter(base)
-  const de = deptEvals.filter(base)
-  const se = selfEvals.filter((e) => base(e) && (!st || e.status === st))
-  const more = (k, n) => n > lim[k] && <div className="more-row"><button className="btn" onClick={() => setLim({ ...lim, [k]: lim[k] + PAGE })}>Show more ({n - lim[k]} left)</button></div>
-  const Actions = ({ kind, e }) => (
-    <td className="actions">
-      <button className="link" onClick={() => setEdit({ kind, rec: e })}>Edit</button>
-      <button className="link red" onClick={() => confirm('Delete this evaluation? This cannot be undone.') && deleteEvaluation(kind, e.id)}>Delete</button>
-    </td>
-  )
-  return (
-    <>
-      <div className="toolbar">
-        <Search value={q} onChange={setQ} placeholder="Search trainer, phone, unit, section…" />
-        <Pick value={dp} onChange={setDp} all="All departments" options={deptNames} />
-        <Pick value={pg} onChange={setPg} all="All programs" options={programs.map((x) => [x.id, x.name])} />
-        <Period year={year} setYear={setYear} sem={sem} setSem={setSem} />
-        <Pick value={st} onChange={setSt} all="Any self-eval status" options={['pending', 'approved', 'rejected']} />
-        <ClearBtn active={q || dp || pg || year || sem || st} onClick={() => { setQ(''); setDp(''); setPg(''); setYear(''); setSem(''); setSt('') }} />
-      </div>
-      <Panel title="Student evaluations" sub={`${sv.length} of ${studentEvals.length} records. Many students can evaluate the same trainer and section; each response is a separate anonymous record.`} flush>
-        <div className="table-wrap"><table className="table">
-          <thead><tr><th>Date</th><th>Trainer</th><th>Program</th><th>Unit</th><th>Dept</th><th>Section</th><th>Level</th><th>Period</th><th>Score</th><th>Status</th><th /></tr></thead>
-          <tbody>{sv.slice(0, lim.student).map((e) => (
-            <tr key={e.id}><td>{e.date}</td><td><b>{trainerName(e.trainerId)}</b></td><td>{programName(e.program)}</td><td>{unitTitle(e.unitId)}</td><td>{userOf(e.trainerId)?.dept}</td><td>{e.section}</td><td>{e.level}</td><td>{e.year} · {e.semester}</td><td><Score v={avg(e.ratings)} /></td><td><Badge status={e.status || 'approved'} /></td><Actions kind="student" e={e} /></tr>
-          ))}</tbody>
-        </table></div>
-        {more('student', sv.length)}
-      </Panel>
-      <Panel title="Department evaluations" sub={`${de.length} of ${deptEvals.length} records`} flush>
-        <div className="table-wrap"><table className="table">
-          <thead><tr><th>Date</th><th>Trainer</th><th>Program</th><th>Dept</th><th>Period</th><th>Score</th><th /></tr></thead>
-          <tbody>{de.slice(0, lim.dept).map((e) => (
-            <tr key={e.id}><td>{e.date}</td><td><b>{trainerName(e.trainerId)}</b></td><td>{programName(e.program)}</td><td>{userOf(e.trainerId)?.dept}</td><td>{e.year} · {e.semester}</td><td><Score v={avg(e.ratings)} /></td><Actions kind="dept" e={e} /></tr>
-          ))}</tbody>
-        </table></div>
-        {more('dept', de.length)}
-      </Panel>
-      <Panel title="Trainer self-evaluations" sub={`${se.length} of ${selfEvals.length} records`} flush>
-        <div className="table-wrap"><table className="table">
-          <thead><tr><th>Date</th><th>Trainer</th><th>Program</th><th>Unit</th><th>Period</th><th>Score</th><th>Status</th><th /></tr></thead>
-          <tbody>{se.slice(0, lim.self).map((e) => (
-            <tr key={e.id}><td>{e.date}</td><td><b>{trainerName(e.trainerId)}</b></td><td>{programName(e.program)}</td><td>{unitTitle(e.unitId)}</td><td>{e.year} · {e.semester}</td><td><Score v={avg(e.ratings)} /></td><td><Badge status={e.status} /></td><Actions kind="self" e={e} /></tr>
-          ))}</tbody>
-        </table></div>
-        {more('self', se.length)}
-      </Panel>
-      <button className="btn danger" onClick={() => confirm('Reset all demo data?') && reset()}>Reset demo data</button>
-      {edit && <EvalEditDialog key={edit.rec.id} kind={edit.kind} rec={edit.rec} onClose={() => setEdit(null)} />}
-    </>
-  )
-}
-
 /* ---------- shell ---------- */
 
 function ProfileMenu() {
@@ -1830,7 +1761,7 @@ function ProfileMenu() {
 }
 
 const NAV = {
-  admin: [['dash', 'Dashboard', 'dashboard', 'Institution-wide trainer performance'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers by trainee feedback'], ['trainers', 'Trainers', 'users', 'Every trainer with average scores and full evaluations'], ['depts', 'Departments', 'building', 'Register departments, fields of profession and units of competency'], ['programs', 'Programs & logins', 'shield', 'Degree, Masters, TVET and the student login for each department'], ['templates', 'Templates', 'list', 'Reusable checklists to load into any program'], ['criteria', 'Assessment criteria', 'check', 'Pick a program and prepare its checklists'], ['users', 'User management', 'users', 'Register and manage trainers, department heads and administrators'], ['subs', 'All submissions', 'list', 'Every evaluation on record'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
+  admin: [['dash', 'Dashboard', 'dashboard', 'Institution-wide trainer performance'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers by trainee feedback'], ['trainers', 'Trainers', 'users', 'Every trainer with average scores and full evaluations'], ['depts', 'Departments', 'building', 'Register departments, fields of profession and units of competency'], ['programs', 'Programs & logins', 'shield', 'Degree, Masters, TVET and the student login for each department'], ['templates', 'Templates', 'list', 'Reusable checklists to load into any program'], ['criteria', 'Assessment criteria', 'check', 'Pick a program and prepare its checklists'], ['users', 'User management', 'users', 'Register and manage trainers, department heads and administrators'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
   head: [['approve', 'Approvals', 'check', 'Review trainer self-evaluations'], ['deptEval', 'Evaluate trainers', 'edit', 'Give your department’s evaluation of each trainer'], ['dash', 'Department dashboard', 'dashboard', 'Performance of your department’s trainers'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers in your department'], ['trainers', 'Trainers', 'users', 'Your trainers with average scores and full evaluations'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
   student: [['eval', 'Evaluate a trainer', 'edit', 'Share anonymous feedback on your trainer']],
   trainer: [['self', 'Self evaluation', 'edit', 'Assess your own training delivery'], ['mine', 'My submissions', 'list', 'Track approval status'], ['letters', 'My result letter', 'list', 'View and download the letter with your evaluation result'], ['results', 'My results', 'chart', 'What trainees say about your training']],
@@ -1843,7 +1774,7 @@ function Shell({ page, go }) {
   const views = {
     dash: <Dashboard dept={user.role === 'head' ? user.dept : ''} />,
     top: <TopTen dept={user.role === 'head' ? user.dept : ''} />,
-    depts: <Departments />, programs: <ProgramsPage />, criteria: <CriteriaPage />, users: <UserManagement />, deptEval: <DeptEvalPage />, eval: <StudentForm />, subs: <Submissions />, approve: <Approvals />, self: <SelfEvalForm />,
+    depts: <Departments />, programs: <ProgramsPage />, criteria: <CriteriaPage />, users: <UserManagement />, deptEval: <DeptEvalPage />, eval: <StudentForm />, approve: <Approvals />, self: <SelfEvalForm />,
     mine: <MySelfEvals />, results: <MyResults />, trainers: <TrainersPage />, templates: <TemplatesPage />, letters: <LettersPage own={user.role === 'trainer'} />,
   }
   return (
@@ -1875,7 +1806,7 @@ function Shell({ page, go }) {
 
 // Each portal page has its own URL, e.g. /login, /dashboard, /users.
 const PATHS = {
-  dash: '/dashboard', top: '/top-10', depts: '/departments', programs: '/programs', criteria: '/criteria', templates: '/templates', users: '/users', subs: '/submissions',
+  dash: '/dashboard', top: '/top-10', depts: '/departments', programs: '/programs', criteria: '/criteria', templates: '/templates', users: '/users',
   approve: '/approvals', letters: '/result-letters', trainers: '/trainers', deptEval: '/evaluate-trainers', self: '/self-evaluation', mine: '/my-submissions',
   results: '/my-results', eval: '/evaluate-trainer',
 }
