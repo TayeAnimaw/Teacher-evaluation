@@ -430,6 +430,13 @@ function ResultsView({ trainer: user }) {
   const approvedSelf = self.filter((e) => e.status === 'approved')
   const mine = programs.filter((p) => (user.programs || []).includes(p.id))
   const shown = mine.filter((p) => [...stu, ...dep, ...approvedSelf].some((e) => e.program === p.id))
+  // Many students can evaluate one trainer in the same section, so student responses are summarised per course, section and period.
+  const studentGroups = Object.values(stu.reduce((acc, e) => {
+    const key = [e.program, e.unitId, e.section, e.year, e.semester].join('|')
+    const g = (acc[key] ||= { key, program: e.program, unitId: e.unitId, section: e.section, year: e.year, semester: e.semester, n: 0, sum: 0, last: e.date })
+    g.n += 1; g.sum += avg(e.ratings); if (e.date > g.last) g.last = e.date
+    return acc
+  }, {})).map((g) => ({ ...g, v: g.sum / g.n }))
   const sources = [
     { key: 'student', title: 'Students', note: `${sc.student.n} evaluation${sc.student.n === 1 ? '' : 's'}`, icon: 'users' },
     { key: 'dept', title: 'Department', note: `${sc.dept.n} evaluation${sc.dept.n === 1 ? '' : 's'}`, icon: 'shield' },
@@ -473,7 +480,10 @@ function ResultsView({ trainer: user }) {
         <table className="table">
           <thead><tr><th>Given by</th><th>Date</th><th>Period</th><th>Program</th><th>Course</th><th>Score</th></tr></thead>
           <tbody>
-            {[...stu.map((e) => ['Student', e]), ...dep.map((e) => ['Department head', e]), ...self.map((e) => [e.status === 'approved' ? 'Self (approved)' : `Self (${e.status})`, e])].map(([who, e]) => (
+            {studentGroups.map((g) => (
+              <tr key={g.key}><td>Students ({g.n} response{g.n === 1 ? '' : 's'})</td><td>{g.last}</td><td>{g.year} · {g.semester}</td><td>{programName(g.program)}</td><td>{g.unitId ? unitTitle(g.unitId) : '—'}{g.section ? ` · ${g.section}` : ''}</td><td><Score v={g.v} /></td></tr>
+            ))}
+            {[...dep.map((e) => ['Department head', e]), ...self.map((e) => [e.status === 'approved' ? 'Self (approved)' : `Self (${e.status})`, e])].map(([who, e]) => (
               <tr key={who + e.id}><td>{who}</td><td>{e.date}</td><td>{e.year} · {e.semester}</td><td>{programName(e.program)}</td><td>{e.unitId ? unitTitle(e.unitId) : '—'}</td><td><Score v={avg(e.ratings)} /></td></tr>
             ))}
             {![...stu, ...dep, ...self].length && <tr><td colSpan="6">No evaluations for the selected filters.</td></tr>}
@@ -497,10 +507,11 @@ function TrainersPage() {
   const [q, setQ] = useState('')
   const [dept, setDept] = useState('')
   const [pg, setPg] = useState('')
+  const [emp, setEmp] = useState('')
   const [open, setOpen] = useState(null)
   const scope = user.dept || dept
   const rows = trainers
-    .filter((t) => (!user.dept || t.dept === user.dept) && (!dept || t.dept === dept) && (!pg || (t.programs || []).includes(pg)) &&
+    .filter((t) => (!user.dept || t.dept === user.dept) && (!dept || t.dept === dept) && (!pg || (t.programs || []).includes(pg)) && (!emp || t.employment === emp) &&
       hit(q, t.name, t.phone || '', t.email, t.dept, t.employment || ''))
     .map((t) => ({ t, sc: trainerScores(t.id, store) }))
   const cur = open && trainers.find((t) => t.id === open)
@@ -510,7 +521,8 @@ function TrainersPage() {
         <Search value={q} onChange={setQ} placeholder="Search by name, phone, email…" />
         {!user.dept && <Pick value={dept} onChange={setDept} all="All departments" options={deptNames} />}
         <Pick value={pg} onChange={setPg} all="All programs" options={programs.map((p) => [p.id, p.name])} />
-        <ClearBtn active={q || dept || pg} onClick={() => { setQ(''); setDept(''); setPg('') }} />
+        <Pick value={emp} onChange={setEmp} all="Full-time and part-time" options={['Fulltime', 'Part-time']} />
+        <ClearBtn active={q || dept || pg || emp} onClick={() => { setQ(''); setDept(''); setPg(''); setEmp('') }} />
       </div>
       <Panel title={`Trainers${scope ? ' · ' + scope : ''}`} sub="Average scores from students, the department and the trainer. Click a row to see the full evaluations." flush>
         <table className="table">
@@ -1578,21 +1590,61 @@ Password: ${view.password}`}
   )
 }
 
+function EvalEditDialog({ kind, rec, onClose }) {
+  const { criteriaOf, updateEvaluation, trainerName, programName } = useStore()
+  const criteria = criteriaOf(rec.program, kind)
+  const [ratings, setRatings] = useState(Object.fromEntries(criteria.map((c) => [c.id, rec.ratings[c.id] || 0]).filter(([, v]) => v)))
+  const [comment, setComment] = useState(rec.comment || '')
+  const [year, setYear] = useState(rec.year)
+  const [semester, setSemester] = useState(rec.semester)
+  const missing = criteria.filter((c) => !ratings[c.id]).length
+  return (
+    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form className="modal wide" onSubmit={(e) => { e.preventDefault(); if (missing) return; updateEvaluation(kind, rec.id, { ratings: { ...rec.ratings, ...ratings }, comment, year, semester }); onClose() }}>
+        <div className="modal-head"><h2>Edit evaluation · {trainerName(rec.trainerId)}</h2><button type="button" className="x" aria-label="Close" onClick={onClose}>×</button></div>
+        <div className="modal-body">
+          <p className="hint">{programName(rec.program)} · {kind === 'student' ? 'Student evaluation (anonymous)' : kind === 'dept' ? 'Department evaluation' : 'Self evaluation'} · given {rec.date}</p>
+          <div className="grid2">
+            <Field label="Academic year"><Select value={year} onChange={setYear} options={YEARS} /></Field>
+            <Field label="Semester"><Select value={semester} onChange={setSemester} options={SEMESTERS} /></Field>
+          </div>
+          <CriteriaQuestions criteria={criteria} values={ratings} onChange={setRatings} />
+          <Field label="Comment" required={false}><textarea rows={3} value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
+          {missing > 0 && <p className="error">Rate every statement ({missing} left).</p>}
+        </div>
+        <div className="modal-foot"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={missing > 0}>Save changes</button></div>
+      </form>
+    </div>
+  )
+}
+
+const PAGE = 50
+
 function Submissions() {
-  const { studentEvals, selfEvals, reset, trainerName, unitTitle, userOf, deptNames, programs, programName } = useStore()
+  const { studentEvals, selfEvals, deptEvals, reset, trainerName, unitTitle, userOf, deptNames, programs, programName, deleteEvaluation } = useStore()
   const [q, setQ] = useState('')
   const [dp, setDp] = useState('')
   const [year, setYear] = useState('')
   const [sem, setSem] = useState('')
   const [st, setSt] = useState('')
   const [pg, setPg] = useState('')
+  const [edit, setEdit] = useState(null) // { kind, rec }
+  const [lim, setLim] = useState({ student: PAGE, dept: PAGE, self: PAGE })
   const base = (e) => {
     const t = userOf(e.trainerId)
     return (!dp || t?.dept === dp) && (!pg || e.program === pg) && (!year || e.year === year) && (!sem || e.semester === sem) &&
-      hit(q, trainerName(e.trainerId), t?.phone || '', t?.dept || '', programName(e.program), unitTitle(e.unitId), e.section || '')
+      hit(q, trainerName(e.trainerId), t?.phone || '', t?.dept || '', programName(e.program), e.unitId ? unitTitle(e.unitId) : '', e.section || '')
   }
   const sv = studentEvals.filter(base)
+  const de = deptEvals.filter(base)
   const se = selfEvals.filter((e) => base(e) && (!st || e.status === st))
+  const more = (k, n) => n > lim[k] && <div className="more-row"><button className="btn" onClick={() => setLim({ ...lim, [k]: lim[k] + PAGE })}>Show more ({n - lim[k]} left)</button></div>
+  const Actions = ({ kind, e }) => (
+    <td className="actions">
+      <button className="link" onClick={() => setEdit({ kind, rec: e })}>Edit</button>
+      <button className="link red" onClick={() => confirm('Delete this evaluation? This cannot be undone.') && deleteEvaluation(kind, e.id)}>Delete</button>
+    </td>
+  )
   return (
     <>
       <div className="toolbar">
@@ -1603,23 +1655,35 @@ function Submissions() {
         <Pick value={st} onChange={setSt} all="Any self-eval status" options={['pending', 'approved', 'rejected']} />
         <ClearBtn active={q || dp || pg || year || sem || st} onClick={() => { setQ(''); setDp(''); setPg(''); setYear(''); setSem(''); setSt('') }} />
       </div>
-      <Panel title="Student evaluations" sub={`${sv.length} of ${studentEvals.length} records`} flush>
+      <Panel title="Student evaluations" sub={`${sv.length} of ${studentEvals.length} records. Many students can evaluate the same trainer and section; each response is a separate anonymous record.`} flush>
         <div className="table-wrap"><table className="table">
-          <thead><tr><th>Date</th><th>Trainer</th><th>Program</th><th>Unit</th><th>Dept</th><th>Section</th><th>Level</th><th>Period</th><th>Score</th></tr></thead>
-          <tbody>{sv.map((e) => (
-            <tr key={e.id}><td>{e.date}</td><td><b>{trainerName(e.trainerId)}</b></td><td>{programName(e.program)}</td><td>{unitTitle(e.unitId)}</td><td>{userOf(e.trainerId)?.dept}</td><td>{e.section}</td><td>{e.level}</td><td>{e.year} · {e.semester}</td><td><Score v={avg(e.ratings)} /></td></tr>
+          <thead><tr><th>Date</th><th>Trainer</th><th>Program</th><th>Unit</th><th>Dept</th><th>Section</th><th>Level</th><th>Period</th><th>Score</th><th /></tr></thead>
+          <tbody>{sv.slice(0, lim.student).map((e) => (
+            <tr key={e.id}><td>{e.date}</td><td><b>{trainerName(e.trainerId)}</b></td><td>{programName(e.program)}</td><td>{unitTitle(e.unitId)}</td><td>{userOf(e.trainerId)?.dept}</td><td>{e.section}</td><td>{e.level}</td><td>{e.year} · {e.semester}</td><td><Score v={avg(e.ratings)} /></td><Actions kind="student" e={e} /></tr>
           ))}</tbody>
         </table></div>
+        {more('student', sv.length)}
+      </Panel>
+      <Panel title="Department evaluations" sub={`${de.length} of ${deptEvals.length} records`} flush>
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>Date</th><th>Trainer</th><th>Program</th><th>Dept</th><th>Period</th><th>Score</th><th /></tr></thead>
+          <tbody>{de.slice(0, lim.dept).map((e) => (
+            <tr key={e.id}><td>{e.date}</td><td><b>{trainerName(e.trainerId)}</b></td><td>{programName(e.program)}</td><td>{userOf(e.trainerId)?.dept}</td><td>{e.year} · {e.semester}</td><td><Score v={avg(e.ratings)} /></td><Actions kind="dept" e={e} /></tr>
+          ))}</tbody>
+        </table></div>
+        {more('dept', de.length)}
       </Panel>
       <Panel title="Trainer self-evaluations" sub={`${se.length} of ${selfEvals.length} records`} flush>
         <div className="table-wrap"><table className="table">
-          <thead><tr><th>Date</th><th>Trainer</th><th>Program</th><th>Unit</th><th>Period</th><th>Score</th><th>Status</th></tr></thead>
-          <tbody>{se.map((e) => (
-            <tr key={e.id}><td>{e.date}</td><td><b>{trainerName(e.trainerId)}</b></td><td>{programName(e.program)}</td><td>{unitTitle(e.unitId)}</td><td>{e.year} · {e.semester}</td><td><Score v={avg(e.ratings)} /></td><td><Badge status={e.status} /></td></tr>
+          <thead><tr><th>Date</th><th>Trainer</th><th>Program</th><th>Unit</th><th>Period</th><th>Score</th><th>Status</th><th /></tr></thead>
+          <tbody>{se.slice(0, lim.self).map((e) => (
+            <tr key={e.id}><td>{e.date}</td><td><b>{trainerName(e.trainerId)}</b></td><td>{programName(e.program)}</td><td>{unitTitle(e.unitId)}</td><td>{e.year} · {e.semester}</td><td><Score v={avg(e.ratings)} /></td><td><Badge status={e.status} /></td><Actions kind="self" e={e} /></tr>
           ))}</tbody>
         </table></div>
+        {more('self', se.length)}
       </Panel>
       <button className="btn danger" onClick={() => confirm('Reset all demo data?') && reset()}>Reset demo data</button>
+      {edit && <EvalEditDialog key={edit.rec.id} kind={edit.kind} rec={edit.rec} onClose={() => setEdit(null)} />}
     </>
   )
 }

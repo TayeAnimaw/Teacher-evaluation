@@ -102,6 +102,7 @@ function load() {
   return fresh()
 }
 
+const EVAL_KEY = { student: 'studentEvals', dept: 'deptEvals', self: 'selfEvals' }
 const today = () => new Date().toISOString().slice(0, 10)
 const newId = (p) => p + Date.now() + Math.random().toString(36).slice(2, 5)
 
@@ -434,10 +435,19 @@ export function StoreProvider({ children }) {
     },
     addStudentEval(e) {
       // Anonymous: no user id is stored with a student response.
-      set((s) => ({ ...s, studentEvals: [{ ...e, id: 'sv' + Date.now(), date: today() }, ...s.studentEvals] }))
+      set((s) => ({ ...s, studentEvals: [{ ...e, id: 'sv' + Date.now() + Math.random().toString(36).slice(2, 6), date: today() }, ...s.studentEvals] }))
     },
     addDeptEval(e) {
       set((s) => ({ ...s, deptEvals: [{ ...e, id: 'de' + Date.now(), date: today() }, ...s.deptEvals] }))
+    },
+    // Administrator corrections. kind: 'student' | 'dept' | 'self'.
+    updateEvaluation(kind, id, patch) {
+      const key = EVAL_KEY[kind]
+      set((s) => ({ ...s, [key]: s[key].map((e) => (e.id === id ? { ...e, ...patch } : e)) }))
+    },
+    deleteEvaluation(kind, id) {
+      const key = EVAL_KEY[kind]
+      set((s) => ({ ...s, [key]: s[key].filter((e) => e.id !== id) }))
     },
     review(id, status, headNote) {
       set((s) => ({ ...s, selfEvals: s.selfEvals.map((e) => (e.id === id ? { ...e, status, headNote } : e)) }))
