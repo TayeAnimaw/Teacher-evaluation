@@ -185,6 +185,25 @@ export function StoreProvider({ children }) {
       set((s) => ({ ...s, users: s.users.map((u) => (u.id === id ? next : u)) }))
       return ''
     },
+    // Self-service: the signed-in staff member edits their own contact details.
+    updateProfile(patch) {
+      const cur = users.find((u) => u.id === state.userId)
+      if (!cur) return 'Not signed in.'
+      const next = { ...cur, name: patch.name.trim(), email: patch.email.trim().toLowerCase(), phone: patch.phone.trim() }
+      if (!next.name) return 'Name is required.'
+      const err = validateUser(next, cur.id)
+      if (err) return err
+      set((s) => ({ ...s, users: s.users.map((u) => (u.id === cur.id ? next : u)) }))
+      return ''
+    },
+    changePassword(current, next) {
+      const cur = users.find((u) => u.id === state.userId)
+      if (!cur) return 'Not signed in.'
+      if (cur.password !== current) return 'The current password is not correct.'
+      if (next.length < 4) return 'The new password needs at least 4 characters.'
+      set((s) => ({ ...s, users: s.users.map((u) => (u.id === cur.id ? { ...u, password: next } : u)) }))
+      return ''
+    },
     setActive(id, active) {
       const cur = users.find((u) => u.id === id)
       if (id === state.userId) return 'You cannot deactivate your own account.'

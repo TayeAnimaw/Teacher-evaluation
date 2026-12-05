@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { StoreProvider, useStore } from './store'
+import LettersPage from './Letters'
 import {
   CRITERIA_TYPES, RATING_LABELS, ROLE_LABEL, SECTIONS, SEMESTERS, TEMPLATES, WEIGHTS, YEARS, avg, gradeLabel,
 } from './data'
@@ -267,7 +268,7 @@ function Login() {
   return (
     <div className="login">
       <div className="login-hero">
-        <div className="logo"><Icon name="shield" size={26} /> TrainerEval</div>
+        <div className="logo"><img src="/admas-logo.png" alt="" className="logo-img big" /> Admas University</div>
         <h1>Quality training starts with honest feedback.</h1>
         <p>One portal for trainer self-assessment, trainee feedback and departmental review, built for TVET quality assurance.</p>
         <ul>
@@ -1437,9 +1438,71 @@ function Submissions() {
 
 /* ---------- shell ---------- */
 
+function ProfileMenu() {
+  const { user, logout, updateProfile, changePassword } = useStore()
+  const [open, setOpen] = useState(false)
+  const [dlg, setDlg] = useState(null) // 'profile' | 'password'
+  const staff = user.role !== 'student'
+  const [f, setF] = useState({ name: user.name, email: user.email, phone: user.phone || '' })
+  const [pw, setPw] = useState({ cur: '', next: '', again: '' })
+  const [msg, setMsg] = useState({ err: '', ok: '' })
+  const show = (k) => { setMsg({ err: '', ok: '' }); setF({ name: user.name, email: user.email, phone: user.phone || '' }); setPw({ cur: '', next: '', again: '' }); setDlg(k); setOpen(false) }
+  const saveProfile = (e) => {
+    e.preventDefault()
+    const err = updateProfile(f)
+    setMsg(err ? { err, ok: '' } : { err: '', ok: 'Profile updated.' })
+  }
+  const savePw = (e) => {
+    e.preventDefault()
+    if (pw.next !== pw.again) return setMsg({ err: 'The new passwords do not match.', ok: '' })
+    const err = changePassword(pw.cur, pw.next)
+    if (err) return setMsg({ err, ok: '' })
+    setPw({ cur: '', next: '', again: '' }); setMsg({ err: '', ok: 'Password changed.' })
+  }
+  return (
+    <div className="profile-menu">
+      <button className="avatar-btn" aria-label="Account menu" aria-expanded={open} onClick={() => setOpen(!open)}><Avatar name={user.name} size={38} /></button>
+      {open && (
+        <div className="menu-pop" role="menu" onMouseLeave={() => setOpen(false)}>
+          <div className="menu-who"><b>{user.name}</b><small>{user.email || ROLE_LABEL[user.role]}</small></div>
+          {staff && <button role="menuitem" onClick={() => show('profile')}><Icon name="user" size={16} /> My profile</button>}
+          {staff && <button role="menuitem" onClick={() => show('password')}><Icon name="shield" size={16} /> Change password</button>}
+          <button role="menuitem" onClick={logout}><Icon name="logout" size={16} /> Sign out</button>
+        </div>
+      )}
+      {dlg && (
+        <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && setDlg(null)}>
+          <form className="modal" onSubmit={dlg === 'profile' ? saveProfile : savePw}>
+            <div className="modal-head"><h2>{dlg === 'profile' ? 'My profile' : 'Change password'}</h2><button type="button" className="x" aria-label="Close" onClick={() => setDlg(null)}>×</button></div>
+            <div className="modal-body">
+              {msg.err && <div className="notice err">{msg.err}</div>}
+              {msg.ok && <div className="notice ok"><Icon name="check" size={18} /> {msg.ok}</div>}
+              {dlg === 'profile' ? (
+                <>
+                  <p className="hint">{ROLE_LABEL[user.role]}{user.dept ? ` · ${user.dept}` : ''}</p>
+                  <Field label="Full name"><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></Field>
+                  <Field label="Email address"><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></Field>
+                  <Field label="Phone number"><input type="tel" pattern="[+0-9 ]{7,}" title="Digits only, e.g. 0911223344" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} required /></Field>
+                </>
+              ) : (
+                <>
+                  <Field label="Current password"><input type="password" autoComplete="current-password" value={pw.cur} onChange={(e) => setPw({ ...pw, cur: e.target.value })} required /></Field>
+                  <Field label="New password"><input type="password" minLength={4} autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} required /></Field>
+                  <Field label="Repeat new password"><input type="password" minLength={4} autoComplete="new-password" value={pw.again} onChange={(e) => setPw({ ...pw, again: e.target.value })} required /></Field>
+                </>
+              )}
+            </div>
+            <div className="modal-foot"><button type="button" className="btn ghost" onClick={() => setDlg(null)}>Close</button><button className="btn">{dlg === 'profile' ? 'Save changes' : 'Change password'}</button></div>
+          </form>
+        </div>
+      )}
+    </div>
+  )
+}
+
 const NAV = {
   admin: [['dash', 'Dashboard', 'dashboard', 'Institution-wide trainer performance'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers by trainee feedback'], ['depts', 'Departments', 'building', 'Register departments, fields of profession and units of competency'], ['programs', 'Programs & logins', 'shield', 'Degree, Masters, TVET and the student login for each department'], ['criteria', 'Assessment criteria', 'check', 'Prepare the checklists used in every program'], ['users', 'User management', 'users', 'Register and manage trainers, department heads and administrators'], ['subs', 'All submissions', 'list', 'Every evaluation on record']],
-  head: [['approve', 'Approvals', 'check', 'Review trainer self-evaluations'], ['deptEval', 'Evaluate trainers', 'edit', 'Give your department’s evaluation of each trainer'], ['dash', 'Department dashboard', 'dashboard', 'Performance of your department’s trainers'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers in your department']],
+  head: [['approve', 'Approvals', 'check', 'Review trainer self-evaluations'], ['deptEval', 'Evaluate trainers', 'edit', 'Give your department’s evaluation of each trainer'], ['dash', 'Department dashboard', 'dashboard', 'Performance of your department’s trainers'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers in your department'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
   student: [['eval', 'Evaluate a trainer', 'edit', 'Share anonymous feedback on your trainer']],
   trainer: [['self', 'Self evaluation', 'edit', 'Assess your own training delivery'], ['mine', 'My submissions', 'list', 'Track approval status'], ['results', 'My results', 'chart', 'What trainees say about your training']],
 }
@@ -1452,25 +1515,28 @@ function Shell({ page, go }) {
     dash: <Dashboard dept={user.role === 'head' ? user.dept : ''} />,
     top: <TopTen dept={user.role === 'head' ? user.dept : ''} />,
     depts: <Departments />, programs: <ProgramsPage />, criteria: <CriteriaPage />, users: <UserManagement />, deptEval: <DeptEvalPage />, eval: <StudentForm />, subs: <Submissions />, approve: <Approvals />, self: <SelfEvalForm />,
-    mine: <MySelfEvals />, results: <MyResults />,
+    mine: <MySelfEvals />, results: <MyResults />, letters: <LettersPage />,
   }
   return (
     <div className="shell">
       <aside>
-        <div className="logo"><Icon name="shield" size={22} /> TrainerEval</div>
+        <div className="logo"><img src="/admas-logo.png" alt="" className="logo-img" /> <span>Admas University<small>Trainer evaluation</small></span></div>
         <nav>
           {nav.map(([k, l, ic]) => <button key={k} className={page === k ? 'on' : ''} onClick={() => go(k)}><Icon name={ic} /> {l}</button>)}
         </nav>
         <div className="me">
           <Avatar name={user.name} size={36} />
           <span><b>{user.name}</b><small>{ROLE_LABEL[user.role]}</small></span>
-          <button title="Sign out" aria-label="Sign out" onClick={logout}><Icon name="logout" /></button>
         </div>
+        <button className="signout" onClick={logout}><Icon name="logout" /> Sign out</button>
       </aside>
       <div className="main">
         <header>
           <div><h1>{cur[1]}</h1><p>{cur[3]}</p></div>
-          <span className="role-pill">{user.programName ? user.programName + ' ' : ''}{ROLE_LABEL[user.role]}{user.dept ? ` · ${user.dept}` : ''}</span>
+          <div className="head-right">
+            <span className="role-pill">{user.programName ? user.programName + ' ' : ''}{ROLE_LABEL[user.role]}{user.dept ? ` · ${user.dept}` : ''}</span>
+            <ProfileMenu />
+          </div>
         </header>
         <main>{views[page]}</main>
       </div>
@@ -1481,7 +1547,7 @@ function Shell({ page, go }) {
 // Each portal page has its own URL, e.g. /login, /dashboard, /users.
 const PATHS = {
   dash: '/dashboard', top: '/top-10', depts: '/departments', programs: '/programs', criteria: '/criteria', users: '/users', subs: '/submissions',
-  approve: '/approvals', deptEval: '/evaluate-trainers', self: '/self-evaluation', mine: '/my-submissions',
+  approve: '/approvals', letters: '/result-letters', deptEval: '/evaluate-trainers', self: '/self-evaluation', mine: '/my-submissions',
   results: '/my-results', eval: '/evaluate-trainer',
 }
 const cleanPath = () => location.pathname.replace(/\/+$/, '') || '/'

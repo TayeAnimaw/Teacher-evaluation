@@ -1,0 +1,96 @@
+import { useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useStore } from './store'
+import { SEMESTERS, YEARS, avg, gradeLabel } from './data'
+
+const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0)
+
+// Student and department scores for one trainer, optionally limited to a period.
+function letterScores(id, { studentEvals, deptEvals }, year, semester) {
+  const ok = (e) => e.trainerId === id && (!year || e.year === year) && (!semester || e.semester === semester)
+  const s = mean(studentEvals.filter(ok).map((e) => avg(e.ratings)))
+  const d = mean(deptEvals.filter(ok).map((e) => avg(e.ratings)))
+  const parts = [s, d].filter(Boolean)
+  return { student: s, dept: d, total: mean(parts) }
+}
+
+const f2 = (v) => (v ? v.toFixed(2) : '—')
+
+// The evaluation result notification sent to a trainer (Admas University letter layout).
+function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
+  return (
+    <section className="letter-sheet">
+      <div className="letter-head">
+        <img src="/admas-logo.png" alt="" width="84" height="84" />
+        <div>
+          <b>አድማስ ዩኒቨርሲቲ · Admas University</b>
+          <span>Mesqel Campus · {dept || 'Department'}</span>
+        </div>
+      </div>
+      <div className="letter-meta"><span>ቀን፡ {date}</span><span>Date: {date}</span></div>
+      <p><b>ለ፡ {trainer.name}</b> (To: {trainer.name})<br />{trainer.dept} department</p>
+      <p><b>ጉዳዩ፡- የግምገማ ውጤት ስለማሳወቅ</b><br />Subject: Notification of evaluation result</p>
+      <p>
+        {year || 'All years'}{semester ? `, semester ${semester}` : ''} — your performance was evaluated by your students and by the
+        department. The result is shown below. The overall score is the average of the student score and the department score (scale 1–5).
+      </p>
+      <table>
+        <thead><tr><th>No.</th><th>Evaluated by</th><th>Score (out of 5)</th><th>Remark</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Students</td><td>{f2(scores.student)}</td><td>{gradeLabel(scores.student)}</td></tr>
+          <tr><td>2</td><td>Department head</td><td>{f2(scores.dept)}</td><td>{gradeLabel(scores.dept)}</td></tr>
+          <tr className="sum"><td /><td>Overall (average)</td><td>{f2(scores.total)}</td><td>{gradeLabel(scores.total)}</td></tr>
+        </tbody>
+      </table>
+      <p>Thank you for your work. Please continue to improve on the areas where your score is lower.</p>
+      <div className="letter-sign"><b>{head.name}</b><span>Department Head, {dept}</span><span className="line">Signature: ______________</span></div>
+      <p className="letter-cc">CC: Central Human Resource · Campus Dean Office</p>
+    </section>
+  )
+}
+
+export default function LettersPage() {
+  const store = useStore()
+  const { user, trainers } = store
+  const dept = user.dept
+  const [year, setYear] = useState('')
+  const [semester, setSemester] = useState('')
+  const [q, setQ] = useState('')
+  const [pick, setPick] = useState(null) // trainer id, or 'all'
+  const [date] = useState(() => new Date().toLocaleDateString("en-GB"))
+  const list = trainers.filter((t) => t.active && (!dept || t.dept === dept) &&
+    `${t.name} ${t.phone || ''} ${t.dept}`.toLowerCase().includes(q.trim().toLowerCase()))
+  const rows = list.map((t) => ({ t, s: letterScores(t.id, store, year, semester) }))
+  const shown = pick === 'all' ? rows : rows.filter((r) => r.t.id === pick)
+  const sheets = shown.map(({ t, s }) => <LetterSheet key={t.id} trainer={t} scores={s} year={year} semester={semester} head={user} date={date} dept={dept || t.dept} />)
+  return (
+    <>
+      <div className="panel">
+        <div className="toolbar pad no-print">
+          <input type="search" style={{ width: 240 }} placeholder="Search trainer…" aria-label="Search trainer" value={q} onChange={(e) => setQ(e.target.value)} />
+          <select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year"><option value="">All years</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</select>
+          <select value={semester} onChange={(e) => setSemester(e.target.value)} aria-label="Semester"><option value="">All semesters</option>{SEMESTERS.map((s) => <option key={s}>{s}</option>)}</select>
+          <button className="btn" disabled={!rows.length} onClick={() => { setPick('all'); setTimeout(() => window.print(), 50) }}>Download all (PDF)</button>
+        </div>
+        <table className="table">
+          <thead><tr><th>Trainer</th><th>Student</th><th>Department</th><th>Overall</th><th>Letter</th></tr></thead>
+          <tbody>
+            {rows.map(({ t, s }) => (
+              <tr key={t.id}>
+                <td>{t.name}</td><td>{f2(s.student)}</td><td>{f2(s.dept)}</td><td><b>{f2(s.total)}</b></td>
+                <td>
+                  <button className="btn ghost" onClick={() => setPick(t.id)}>Preview</button>{' '}
+                  <button className="btn" disabled={!s.total} onClick={() => { setPick(t.id); setTimeout(() => window.print(), 50) }}>Download PDF</button>
+                </td>
+              </tr>
+            ))}
+            {!rows.length && <tr><td colSpan="5">No trainers match.</td></tr>}
+          </tbody>
+        </table>
+        <p className="hint no-print">“Download PDF” opens the print dialog — choose “Save as PDF” as the destination.</p>
+      </div>
+      {pick && <div className="letter-preview no-print">{sheets}</div>}
+      {pick && createPortal(<div className="print-root">{sheets}</div>, document.body)}
+    </>
+  )
+}

@@ -349,3 +349,41 @@ input:disabled, select:disabled { background: #f1f5f9; color: #64748b; cursor: n
 .details > div:last-child { border-bottom: 0; }
 .details dt { color: var(--mu); font-size: 13px; } .details dd { margin: 0; font-weight: 600; word-break: break-word; }
 .details code { font-weight: 600; margin-right: 6px; }
+
+/* Logo, sign-out, profile menu */
+.logo-img { width: 38px; height: 38px; border-radius: 50%; background: #fff; flex: 0 0 38px; object-fit: cover; }
+.logo-img.big { width: 64px; height: 64px; flex-basis: 64px; }
+aside .logo span { display: flex; flex-direction: column; line-height: 1.15; font-size: 16px; }
+aside .logo small { font-size: 11px; font-weight: 500; color: #94a3b8; letter-spacing: .4px; }
+.signout { margin: 0 16px 16px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(239,68,68,.14); color: #fecaca; font-weight: 600; cursor: pointer; transition: .15s; }
+.signout:hover { background: #dc2626; color: #fff; border-color: #dc2626; }
+.head-right { display: flex; align-items: center; gap: 14px; }
+.profile-menu { position: relative; }
+.avatar-btn { border: 2px solid var(--bd); background: #fff; border-radius: 50%; padding: 0; cursor: pointer; display: grid; place-items: center; }
+.avatar-btn:hover { border-color: var(--brand); }
+.menu-pop { position: absolute; right: 0; top: 48px; min-width: 230px; background: #fff; border: 1px solid var(--bd); border-radius: 12px; box-shadow: 0 12px 30px rgba(15,23,42,.18); padding: 6px; z-index: 20; display: grid; }
+.menu-pop button { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; text-align: left; color: var(--tx, #0f172a); }
+.menu-pop button:hover { background: var(--brand-l); }
+.menu-who { padding: 10px 12px; border-bottom: 1px solid var(--bd); margin-bottom: 4px; display: flex; flex-direction: column; }
+.menu-who small { color: var(--mu); }
+
+/* Result letters */
+.print-root { display: none; }
+.letter-preview { margin-top: 18px; display: grid; gap: 18px; }
+.letter-sheet { background: #fff; color: #000; padding: 40px 48px; max-width: 800px; margin: 0 auto; border: 1px solid var(--bd); font-size: 14px; line-height: 1.6; page-break-after: always; }
+.letter-head { display: flex; align-items: center; gap: 16px; border-bottom: 2px solid #1d4ed8; padding-bottom: 12px; margin-bottom: 14px; }
+.letter-head div { display: flex; flex-direction: column; font-size: 18px; }
+.letter-head span { font-size: 13px; color: #475569; }
+.letter-meta { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.letter-sheet table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+.letter-sheet th, .letter-sheet td { border: 1px solid #000; padding: 6px 10px; text-align: left; }
+.letter-sheet .sum td { font-weight: 700; background: #f1f5f9; }
+.letter-sign { margin-top: 28px; display: flex; flex-direction: column; gap: 2px; }
+.letter-cc { margin-top: 24px; font-size: 12.5px; }
+@media print {
+  #root { display: none !important; }
+  .print-root { display: block !important; }
+  .letter-sheet { border: 0; max-width: none; padding: 0; }
+  @page { margin: 18mm; }
+}
+.letter-sheet p { margin: 8px 0; }
