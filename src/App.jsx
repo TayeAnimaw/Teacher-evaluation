@@ -1113,7 +1113,6 @@ function ProgramsPage() {
   const { programs, access, users, units, criteria, deptNames, addProgram, updateProgram, deleteProgram, addAccess, updateAccess, setAccessOpen, deleteAccess, generateAccess, programName } = store
   const [name, setName] = useState('')
   const [label, setLabel] = useState('Course')
-  const [start, setStart] = useState('')
   const [err, setErr] = useState('')
   const [editId, setEditId] = useState('')
   const [edit, setEdit] = useState({ name: '', unitLabel: '' })
@@ -1126,7 +1125,6 @@ function ProgramsPage() {
   const [dp, setDp] = useState('')
   const [st, setSt] = useState('')
   const rows = access.filter((a) => (!pg || a.program === pg) && (!dp || a.dept === dp) && (!st || (st === 'open') === a.enabled) && hit(q, a.username, a.dept, programName(a.program)))
-  const startOptions = [['', 'Blank – write the criteria from scratch'], ...TEMPLATES.map((t) => [t.id, `Template: ${t.name}`]), ...programs.map((p) => ['copy:' + p.id, `Copy criteria from ${p.name}`])]
   const missing = programs.length * deptNames.length - access.length
   const loginText = (a) => `${programName(a.program)} · ${a.dept} (student login)
 Sign in: ${window.location.origin}/login
@@ -1162,12 +1160,12 @@ Password: ${a.password}`
         ))}
         {msg && <p className="error">{msg}</p>}
         <h4 className="sub-h">Add a program</h4>
-        <form onSubmit={(e) => { e.preventDefault(); const r = addProgram({ name, unitLabel: label, start }); setErr(r); if (!r) { setName(''); setStart('') } }}>
-          <div className="grid3">
+        <form onSubmit={(e) => { e.preventDefault(); const r = addProgram({ name, unitLabel: label }); setErr(r); if (!r) setName('') }}>
+          <div className="grid2">
             <Field label="Program name"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Diploma" required /></Field>
             <Field label="What are its subjects called?"><input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Course" required /></Field>
-            <Field label="Assessment criteria" required={false}><select value={start} onChange={(e) => setStart(e.target.value)}>{startOptions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
           </div>
+          <p className="hint">Prepare its assessment criteria afterwards on the Assessment criteria page by selecting this program.</p>
           {err && <p className="error">{err}</p>}
           <button className="btn primary">Add program</button>
         </form>
@@ -1272,8 +1270,11 @@ function CriteriaPage() {
 
   return (
     <>
-      <div className="tabs-row">
-        {programs.map((p) => <button key={p.id} className={'ptab' + (p.id === prog.id ? ' on' : '')} onClick={() => { setPid(p.id); setMsg('') }}>{p.name}</button>)}
+      <div className="toolbar">
+        <label className="tool-l" htmlFor="crit-program">Program</label>
+        <select id="crit-program" value={prog.id} onChange={(e) => { setPid(e.target.value); setMsg('') }}>
+          {programs.map((p) => <option key={p.id} value={p.id}>{p.name} ({['student', 'self', 'dept'].reduce((n, t) => n + count(p.id, t), 0)} criteria)</option>)}
+        </select>
       </div>
       <Panel title={`${prog.name} · assessment criteria`} sub="Every statement is rated 1–5. Changes apply to new evaluations; past results keep their recorded ratings.">
         <div className="tabs">
