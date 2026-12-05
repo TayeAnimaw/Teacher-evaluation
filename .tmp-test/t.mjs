@@ -1,0 +1,12 @@
+import { chromium } from 'playwright-core'
+const b = await chromium.launch({ channel: 'msedge' })
+const p = await b.newPage({ viewport: { width: 1300, height: 800 } })
+const errs=[]; p.on('pageerror', e => errs.push(String(e)))
+await p.goto('http://localhost:5173/login')
+await p.fill('input[type=email],input[type=text]', 'head.ict@demo.edu'); await p.fill('input[type=password]', 'demo'); await p.keyboard.press('Enter')
+await p.goto('http://localhost:5173/result-letters')
+await p.click('button:has-text("Preview") >> nth=1')
+await p.waitForSelector('.letter-modal .letter-sheet')
+await p.screenshot({ path: '.tmp-test/m.png' })
+await p.click('.letter-modal button:has-text("Close")'); console.log(await p.locator('.letter-modal').count(), errs)
+await b.close()

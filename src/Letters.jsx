@@ -76,11 +76,12 @@ export default function LettersPage({ own = false }) {
   const [year, setYear] = useState('')
   const [semester, setSemester] = useState('')
   const [q, setQ] = useState('')
-  const [pick, setPick] = useState(own ? 'all' : null) // trainer id, or 'all'
+  const [pick, setPick] = useState(null) // trainer id or 'all' being shown
   const [date] = useState(() => new Date().toLocaleDateString("en-GB"))
   const list = trainers.filter((t) => t.active && (own ? t.id === user.id : (!dept || t.dept === dept)) &&
     `${t.name} ${t.phone || ''} ${t.dept}`.toLowerCase().includes(q.trim().toLowerCase()))
   const rows = list.map((t) => ({ t, s: letterScores(t.id, store, year, semester) }))
+  const [preview, setPreview] = useState(false)
   const shown = pick === 'all' ? rows : rows.filter((r) => r.t.id === pick)
   const sheets = shown.map(({ t, s }) => <LetterSheet key={t.id} trainer={t} scores={s} year={year} semester={semester} head={own ? (store.users.find((u) => u.role === 'head' && u.active && u.dept === t.dept) || { name: 'Department Head' }) : user} date={date} dept={dept || t.dept} />)
   return (
@@ -90,7 +91,7 @@ export default function LettersPage({ own = false }) {
           {!own && <input type="search" style={{ width: 240 }} placeholder="Search trainer…" aria-label="Search trainer" value={q} onChange={(e) => setQ(e.target.value)} />}
           <select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year"><option value="">All years</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</select>
           <select value={semester} onChange={(e) => setSemester(e.target.value)} aria-label="Semester"><option value="">All semesters</option>{SEMESTERS.map((s) => <option key={s}>{s}</option>)}</select>
-          <button className="btn" disabled={!rows.length} onClick={() => { setPick('all'); setTimeout(() => window.print(), 50) }}>{own ? "Download my letter (PDF)" : "Download all (PDF)"}</button>
+          <button className="btn" disabled={!rows.length} onClick={() => { setPick('all'); setPreview(false); setTimeout(() => window.print(), 50) }}>{own ? "Download my letter (PDF)" : "Download all (PDF)"}</button>
         </div>
         <table className="table">
           <thead><tr><th>Trainer</th><th>Student</th><th>Department</th><th>Overall</th><th>{own ? 'Result letter' : 'Letter'}</th></tr></thead>
@@ -99,8 +100,8 @@ export default function LettersPage({ own = false }) {
               <tr key={t.id}>
                 <td>{t.name}</td><td>{f2(s.student)}</td><td>{f2(s.dept)}</td><td><b>{f2(s.total)}</b></td>
                 <td>
-                  <button className="btn ghost" onClick={() => setPick(t.id)}>Preview</button>{' '}
-                  <button className="btn" disabled={!s.total} onClick={() => { setPick(t.id); setTimeout(() => window.print(), 50) }}>Download PDF</button>
+                  <button className="btn ghost" onClick={() => { setPick(t.id); setPreview(true) }}>Preview</button>{' '}
+                  <button className="btn" disabled={!s.total} onClick={() => { setPick(t.id); setPreview(false); setTimeout(() => window.print(), 50) }}>Download PDF</button>
                 </td>
               </tr>
             ))}
@@ -109,7 +110,21 @@ export default function LettersPage({ own = false }) {
         </table>
         <p className="hint no-print">“Download PDF” opens the print dialog — choose “Save as PDF” as the destination.</p>
       </div>
-      {pick && <div className="letter-preview no-print">{sheets}</div>}
+      {pick && preview && (
+        <div className="modal-back no-print" onMouseDown={(e) => e.target === e.currentTarget && setPreview(false)}>
+          <div className="modal letter-modal" role="dialog" aria-label="Letter preview">
+            <div className="modal-head">
+              <h2>Letter preview</h2>
+              <button type="button" className="x" aria-label="Close" onClick={() => setPreview(false)}>×</button>
+            </div>
+            <div className="modal-body letter-preview">{sheets}</div>
+            <div className="modal-foot">
+              <button type="button" className="btn ghost" onClick={() => setPreview(false)}>Close</button>
+              <button type="button" className="btn" onClick={() => window.print()}>Download PDF</button>
+            </div>
+          </div>
+        </div>
+      )}
       {pick && createPortal(<div className="print-root">{sheets}</div>, document.body)}
     </>
   )

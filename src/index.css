@@ -393,3 +393,7 @@ aside .logo small { font-size: 11px; font-weight: 500; color: #94a3b8; letter-sp
 .letter-sheet { position: relative; min-height: 1000px; break-inside: avoid; }
 .stamp { position: absolute; left: 36px; bottom: 28px; transform: rotate(-8deg); opacity: .8; pointer-events: none; }
 @media print { .letter-sheet { min-height: 250mm; } .stamp { left: 0; bottom: 0; } }
+.modal.letter-modal { max-width: 880px; width: 95vw; max-height: 92vh; display: flex; flex-direction: column; }
+.letter-modal .modal-body { overflow: auto; background: #f1f5f9; }
+.letter-modal .letter-preview { margin-top: 0; }
+@media print { .modal-back { display: none !important; } }
