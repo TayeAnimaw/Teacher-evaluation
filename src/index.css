@@ -412,3 +412,14 @@ aside .logo small { font-size: 11px; font-weight: 500; color: #94a3b8; letter-sp
 .switch input:focus-visible + .track { outline: 2px solid var(--brand); outline-offset: 2px; }
 .switch.locked { opacity: .55; cursor: not-allowed; }
 .switch .sw-l { color: #334155; }
+.modal.wide { max-width: 1180px; }
+.trainer-split { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 22px; align-items: start; }
+.profile-card { background: #fff; border: 1px solid var(--bd); border-radius: 14px; padding: 22px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; position: sticky; top: 0; }
+.profile-card h3 { font-size: 17px; margin-top: 6px; }
+.profile-card ul { list-style: none; padding: 0; margin: 10px 0 0; width: 100%; display: grid; gap: 10px; text-align: left; }
+.profile-card li { display: flex; flex-direction: column; gap: 1px; padding-top: 10px; border-top: 1px solid #eef2f7; min-width: 0; }
+.profile-card li small { color: var(--mu); font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; }
+.profile-card li span { font-size: 14px; overflow-wrap: anywhere; }
+.profile-card .avatar { width: 72px; height: 72px; }
+.trainer-results .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .trainer-split { grid-template-columns: 1fr; } .profile-card { position: static; } }

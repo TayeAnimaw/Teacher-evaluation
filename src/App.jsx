@@ -536,11 +536,20 @@ function TrainersPage() {
           <div className="modal wide" role="dialog" aria-label={cur.name}>
             <div className="modal-head"><h2>{cur.name}</h2><button type="button" className="x" aria-label="Close" onClick={() => setOpen(null)}>×</button></div>
             <div className="modal-body">
-              <dl className="details">
-                {[['Department', cur.dept], ['Programs', (cur.programs || []).map(programName).join(', ')], ['Email', cur.email], ['Phone', cur.phone], ['Sex', cur.sex], ['Employment', cur.employment]]
-                  .map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || '—'}</dd></div>)}
-              </dl>
-              <ResultsView trainer={cur} />
+              <div className="trainer-split">
+                <div className="profile-card">
+                  <Avatar name={cur.name} size={72} />
+                  <h3>{cur.name}</h3>
+                  <span className="chip">{cur.dept}</span>
+                  <ul>
+                    {[['Programs', (cur.programs || []).map(programName).join(', ')], ['Employment', cur.employment], ['Sex', cur.sex], ['Email', cur.email], ['Phone', cur.phone]]
+                      .map(([k, v]) => <li key={k}><small>{k}</small><span>{v || '—'}</span></li>)}
+                  </ul>
+                </div>
+                <div className="trainer-results">
+                  <ResultsView trainer={cur} />
+                </div>
+              </div>
             </div>
             <div className="modal-foot"><button className="btn" onClick={() => setOpen(null)}>Close</button></div>
           </div>
