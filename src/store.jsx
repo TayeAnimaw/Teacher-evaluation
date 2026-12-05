@@ -92,7 +92,12 @@ function fresh() {
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) { const st = JSON.parse(raw); return st.templates ? st : { ...st, templates: structuredClone(TEMPLATES) } }
+    if (raw) {
+      const st = JSON.parse(raw)
+      // Older saves lack templates; newer built-in templates are added without touching the admin's own.
+      const have = new Set((st.templates || []).map((t) => t.id))
+      return { ...st, templates: [...(st.templates || []), ...structuredClone(TEMPLATES).filter((t) => !have.has(t.id))] }
+    }
   } catch { /* ignore corrupt storage */ }
   return fresh()
 }

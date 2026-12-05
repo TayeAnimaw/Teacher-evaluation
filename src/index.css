@@ -392,8 +392,9 @@ aside .logo small { font-size: 11px; font-weight: 500; color: #94a3b8; letter-sp
 .letter-dean span { font-size: 13px; color: #334155; }
 .letter-sheet { break-inside: avoid; }
 .letter-dean { position: relative; min-height: 70px; }
-.letter-dean > div { margin-left: 70px; }
-.stamp { position: absolute; left: -8px; top: -22px; transform: rotate(-8deg); opacity: .8; pointer-events: none; }
+.letter-dean { justify-content: flex-end; }
+.letter-dean > div { margin-right: 90px; text-align: right; }
+.stamp { position: absolute; right: -8px; left: auto; top: -22px; transform: rotate(-8deg); opacity: .8; pointer-events: none; }
 .modal.letter-modal { max-width: 880px; width: 95vw; max-height: 92vh; display: flex; flex-direction: column; }
 .letter-modal .modal-body { overflow: auto; background: #f1f5f9; }
 .letter-modal .letter-preview { margin-top: 0; }

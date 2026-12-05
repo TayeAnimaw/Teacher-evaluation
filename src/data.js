@@ -1,3 +1,4 @@
+import { ADMAS } from './admasData'
 // Static reference data and question banks (modelled on the two Google Forms).
 
 export const DEPARTMENTS = ['ICT', 'Business and Finance']
@@ -221,6 +222,14 @@ const MASTERS = {
 
 // Ready-made checklists the administrator can start from (or ignore and write from scratch).
 export const TEMPLATES = [
+  {
+    id: 'tpl-admas-tvet', name: 'Admas TVET (official forms)',
+    student: ADMAS.student22, self: ADMAS.supervisor, dept: ADMAS.supervisor,
+  },
+  {
+    id: 'tpl-admas-degree', name: 'Admas Degree / Masters (official forms)',
+    student: ADMAS.student19, self: ADMAS.student19, dept: ADMAS.student19,
+  },
   {
     id: 'tpl-tvet', name: 'TVET standard checklist',
     student: STUDENT_QUESTIONS.map((q) => ['', q.text]),
