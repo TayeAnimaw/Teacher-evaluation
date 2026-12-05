@@ -387,7 +387,7 @@ function MySelfEvals() {
   )
 }
 
-function ProgramBreakdown({ program, stu, dep, self }) {
+function ProgramBreakdown({ program, stu, dep, self, only }) {
   const { criteriaOf } = useStore()
   const block = (title, evals, type) => {
     const crit = criteriaOf(program.id, type).filter((c) => evals.some((e) => e.ratings[c.id]))
@@ -403,9 +403,9 @@ function ProgramBreakdown({ program, stu, dep, self }) {
   }
   return (
     <Panel title={`${program.name} program`} sub="Average rating per criterion, using the checklist for this program.">
-      {block('Student feedback', stu, 'student')}
-      {block('Department evaluation', dep, 'dept')}
-      {block('Self evaluation (approved)', self, 'self')}
+      {(!only || only === 'student') && block('Student feedback', stu, 'student')}
+      {(!only || only === 'dept') && block('Department evaluation', dep, 'dept')}
+      {(!only || only === 'self') && block('Self evaluation (approved)', self, 'self')}
     </Panel>
   )
 }
@@ -421,6 +421,7 @@ function ResultsView({ trainer: user }) {
   const [year, setYear] = useState('')
   const [sem, setSem] = useState('')
   const [pg, setPg] = useState('')
+  const [tab, setTab] = useState('student')
   const inP = (e) => (!year || e.year === year) && (!sem || e.semester === sem) && (!pg || e.program === pg)
   const studentEvals = sAll.filter(inP), selfEvals = seAll.filter(inP), deptEvals = dAll.filter(inP)
   const sc = trainerScores(user.id, { studentEvals, selfEvals, deptEvals })
@@ -429,7 +430,6 @@ function ResultsView({ trainer: user }) {
   const self = selfEvals.filter((e) => e.trainerId === user.id)
   const approvedSelf = self.filter((e) => e.status === 'approved')
   const mine = programs.filter((p) => (user.programs || []).includes(p.id))
-  const shown = mine.filter((p) => [...stu, ...dep, ...approvedSelf].some((e) => e.program === p.id))
   // Many students can evaluate one trainer in the same section, so student responses are summarised per course, section and period.
   const studentGroups = Object.values(stu.reduce((acc, e) => {
     const key = [e.program, e.unitId, e.section, e.year, e.semester].join('|')
@@ -461,40 +461,66 @@ function ResultsView({ trainer: user }) {
             {sc.covered < 100 && sc.covered > 0 && ` Some results are not in yet, so this total uses the ${sc.covered}% available.`}</p>
         </div>
       </div>
-      <div className="kpis">
+      <div className="kpis" role="tablist" aria-label="Evaluation source">
         {sources.map((x) => (
-          <div key={x.key} className="source">
+          <button type="button" role="tab" aria-selected={tab === x.key} key={x.key} className={'source' + (tab === x.key ? ' on' : '')} onClick={() => setTab(x.key)}>
             <div className="source-top"><span className="kpi-icon"><Icon name={x.icon} size={18} /></span><span className="w">{WEIGHTS[x.key]}% weight</span></div>
             <small>{x.title}</small>
             <div className="source-v">{sc[x.key].v ? sc[x.key].v.toFixed(2) : '—'}<span> / 5</span></div>
             <Meter v={sc[x.key].v} />
             <small>{x.note}</small>
-          </div>
+            <em className="source-open">{tab === x.key ? 'Showing below' : 'Click to view'}</em>
+          </button>
         ))}
       </div>
-      {!shown.length && <Panel><Empty icon="chart" text="No results yet for the selected filters." /></Panel>}
-      {shown.map((p) => (
-        <ProgramBreakdown key={p.id} program={p} stu={stu.filter((e) => e.program === p.id)} dep={dep.filter((e) => e.program === p.id)} self={approvedSelf.filter((e) => e.program === p.id)} />
-      ))}
-      <Panel title="Evaluation records" sub="Each evaluation given for this trainer. Students are anonymous." flush>
-        <table className="table">
-          <thead><tr><th>Given by</th><th>Date</th><th>Period</th><th>Program</th><th>Course</th><th>Score</th></tr></thead>
-          <tbody>
-            {studentGroups.map((g) => (
-              <tr key={g.key}><td>Students ({g.n} response{g.n === 1 ? '' : 's'})</td><td>{g.last}</td><td>{g.year} · {g.semester}</td><td>{programName(g.program)}</td><td>{g.unitId ? unitTitle(g.unitId) : '—'}{g.section ? ` · ${g.section}` : ''}</td><td><Score v={g.v} /></td></tr>
-            ))}
-            {[...dep.map((e) => ['Department head', e]), ...self.map((e) => [e.status === 'approved' ? 'Self (approved)' : `Self (${e.status})`, e])].map(([who, e]) => (
-              <tr key={who + e.id}><td>{who}</td><td>{e.date}</td><td>{e.year} · {e.semester}</td><td>{programName(e.program)}</td><td>{e.unitId ? unitTitle(e.unitId) : '—'}</td><td><Score v={avg(e.ratings)} /></td></tr>
-            ))}
-            {![...stu, ...dep, ...self].length && <tr><td colSpan="6">No evaluations for the selected filters.</td></tr>}
-          </tbody>
-        </table>
-      </Panel>
-      <Panel title="Comments" sub="Trainee comments are anonymous.">
-        {dep.filter((e) => e.comment).map((e) => <blockquote key={e.id}>“{e.comment}”<small>Department · {e.date}</small></blockquote>)}
-        {stu.filter((e) => e.comment).map((e) => <blockquote key={e.id}>“{e.comment}”<small>Student · {e.date}</small></blockquote>)}
-        {![...stu, ...dep].some((e) => e.comment) && <Empty icon="edit" text="No comments yet." />}
-      </Panel>
+      {tab === 'student' && (
+        <>
+          {!stu.length && <Panel><Empty icon="chart" text="No student evaluations for the selected filters." /></Panel>}
+          {mine.filter((p) => stu.some((e) => e.program === p.id)).map((p) => <ProgramBreakdown key={p.id} only="student" program={p} stu={stu.filter((e) => e.program === p.id)} dep={[]} self={[]} />)}
+          {!!stu.length && (
+            <Panel title="Student responses" sub="Many students can evaluate the same course and section; responses are grouped and anonymous." flush>
+              <table className="table">
+                <thead><tr><th>Responses</th><th>Last given</th><th>Period</th><th>Program</th><th>Course</th><th>Average</th></tr></thead>
+                <tbody>{studentGroups.map((g) => (
+                  <tr key={g.key}><td>{g.n}</td><td>{g.last}</td><td>{g.year} · {g.semester}</td><td>{programName(g.program)}</td><td>{g.unitId ? unitTitle(g.unitId) : '—'}{g.section ? ` · ${g.section}` : ''}</td><td><Score v={g.v} /></td></tr>
+                ))}</tbody>
+              </table>
+            </Panel>
+          )}
+          <Panel title="Student comments" sub="Anonymous.">
+            {stu.filter((e) => e.comment).map((e) => <blockquote key={e.id}>“{e.comment}”<small>Student · {e.date}</small></blockquote>)}
+            {!stu.some((e) => e.comment) && <Empty icon="edit" text="No student comments yet." />}
+          </Panel>
+        </>
+      )}
+      {tab === 'dept' && (
+        <>
+          {!dep.length && <Panel><Empty icon="chart" text="No department evaluations for the selected filters." /></Panel>}
+          {mine.filter((p) => dep.some((e) => e.program === p.id)).map((p) => <ProgramBreakdown key={p.id} only="dept" program={p} stu={[]} dep={dep.filter((e) => e.program === p.id)} self={[]} />)}
+          {!!dep.length && (
+            <Panel title="Department evaluations" sub="Given by the department head." flush>
+              <table className="table">
+                <thead><tr><th>Date</th><th>Period</th><th>Program</th><th>Score</th><th>Comment</th></tr></thead>
+                <tbody>{dep.map((e) => <tr key={e.id}><td>{e.date}</td><td>{e.year} · {e.semester}</td><td>{programName(e.program)}</td><td><Score v={avg(e.ratings)} /></td><td>{e.comment || '—'}</td></tr>)}</tbody>
+              </table>
+            </Panel>
+          )}
+        </>
+      )}
+      {tab === 'self' && (
+        <>
+          {!self.length && <Panel><Empty icon="chart" text="No self evaluations for the selected filters." /></Panel>}
+          {mine.filter((p) => approvedSelf.some((e) => e.program === p.id)).map((p) => <ProgramBreakdown key={p.id} only="self" program={p} stu={[]} dep={[]} self={approvedSelf.filter((e) => e.program === p.id)} />)}
+          {!!self.length && (
+            <Panel title="Self evaluations" sub="Only approved ones count towards the overall score." flush>
+              <table className="table">
+                <thead><tr><th>Date</th><th>Period</th><th>Program</th><th>Course</th><th>Score</th><th>Status</th><th>Head's note</th></tr></thead>
+                <tbody>{self.map((e) => <tr key={e.id}><td>{e.date}</td><td>{e.year} · {e.semester}</td><td>{programName(e.program)}</td><td>{e.unitId ? unitTitle(e.unitId) : '—'}</td><td><Score v={avg(e.ratings)} /></td><td><Badge status={e.status} /></td><td>{e.headNote || '—'}</td></tr>)}</tbody>
+              </table>
+            </Panel>
+          )}
+        </>
+      )}
     </>
   )
 }

@@ -431,3 +431,7 @@ aside nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,.25); border-r
 aside .logo, aside .me, aside .signout { flex-shrink: 0; }
 @media (max-width: 860px) { aside nav { overflow-y: visible; overflow-x: auto; } }
 .more-row { padding: 12px; text-align: center; border-top: 1px solid #eef2f7; }
+button.source { font: inherit; color: inherit; text-align: left; cursor: pointer; transition: .15s; }
+button.source:hover { border-color: var(--brand); box-shadow: 0 6px 18px rgba(37,99,235,.12); transform: translateY(-1px); }
+button.source.on { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand) inset, 0 6px 18px rgba(37,99,235,.15); background: #f5f9ff; }
+.source-open { font-style: normal; font-size: 12px; font-weight: 600; color: var(--brand-d); margin-top: 2px; }
