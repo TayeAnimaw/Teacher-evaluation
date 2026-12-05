@@ -1,0 +1,1413 @@
+import { useEffect, useState } from 'react'
+import { StoreProvider, useStore } from './store'
+import {
+  CRITERIA_TYPES, RATING_LABELS, ROLE_LABEL, SECTIONS, SEMESTERS, TEMPLATES, WEIGHTS, YEARS, avg, gradeLabel,
+} from './data'
+import './index.css'
+
+const STAFF_ROLES = Object.entries(ROLE_LABEL).filter(([k]) => k !== 'student')
+const mean = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0)
+// Combine the three sources for one trainer. Missing sources are left out and the
+// remaining weights are re-scaled so the overall score is still out of 5.
+function trainerScores(id, { studentEvals, deptEvals, selfEvals }) {
+  const src = {
+    student: studentEvals.filter((e) => e.trainerId === id),
+    dept: deptEvals.filter((e) => e.trainerId === id),
+    self: selfEvals.filter((e) => e.trainerId === id && e.status === 'approved'),
+  }
+  const out = {}
+  let wsum = 0, total = 0
+  for (const k of ['student', 'dept', 'self']) {
+    const v = mean(src[k].map((e) => avg(e.ratings)))
+    out[k] = { v, n: src[k].length, w: WEIGHTS[k] }
+    if (v) { wsum += WEIGHTS[k]; total += v * WEIGHTS[k] }
+  }
+  out.overall = wsum ? total / wsum : 0
+  out.covered = wsum
+  return out
+}
+
+const hit = (q, ...parts) => !q.trim() || parts.flat().join(' ').toLowerCase().includes(q.trim().toLowerCase())
+
+function Search({ value, onChange, placeholder = 'Search…' }) {
+  return (
+    <label className="search-box">
+      <Icon name="search" size={16} />
+      <input type="search" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} aria-label={placeholder} />
+    </label>
+  )
+}
+
+function Pick({ value, onChange, all, options }) {
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={all}>
+      <option value="">{all}</option>
+      {options.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return <option key={v} value={v}>{l}</option> })}
+    </select>
+  )
+}
+
+const Period = ({ year, setYear, sem, setSem }) => (
+  <>
+    <Pick value={year} onChange={setYear} all="All academic years" options={YEARS} />
+    <Pick value={sem} onChange={setSem} all="All semesters" options={SEMESTERS} />
+  </>
+)
+
+const ClearBtn = ({ active, onClick }) => active ? <button type="button" className="link" onClick={onClick}>Clear filters</button> : null
+
+const tone = (v) => (!v ? 'none' : v >= 4 ? 'good' : v >= 3 ? 'mid' : 'low')
+
+/* ---------- icons ---------- */
+
+const ICONS = {
+  dashboard: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z',
+  list: 'M4 6h16M4 12h16M4 18h10',
+  check: 'M5 13l4 4L19 7',
+  edit: 'M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4',
+  chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
+  user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z',
+  clock: 'M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z',
+  users: 'M16 11a3 3 0 100-6M8 11a3 3 0 100-6 3 3 0 000 6zM2 20a6 6 0 0112 0M14 14a6 6 0 018 6',
+  logout: 'M9 4H5v16h4M16 8l4 4-4 4M20 12H9',
+  download: 'M12 3v12m0 0l-4-4m4 4l4-4M4 21h16',
+  building: 'M4 21V5l8-2v18M12 9h8v12M8 8h.01M8 12h.01M8 16h.01M16 13h.01M16 17h.01M2 21h20',
+  search: 'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3',
+  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z',
+}
+const Icon = ({ name, size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={ICONS[name]} />
+  </svg>
+)
+
+/* ---------- shared widgets ---------- */
+
+const initials = (n) => n.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
+const hue = (n) => [...n].reduce((a, c) => a + c.charCodeAt(0), 0) % 360
+const Avatar = ({ name, size = 36 }) => (
+  <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.38, background: `hsl(${hue(name)} 55% 92%)`, color: `hsl(${hue(name)} 55% 28%)` }}>{initials(name)}</span>
+)
+
+function Field({ label, required = true, children, hint }) {
+  return (
+    <label className="field">
+      <span className="field-label">{label}{required && <b className="req"> *</b>}</span>
+      {children}
+      {hint && <span className="hint">{hint}</span>}
+    </label>
+  )
+}
+
+function Select({ value, onChange, options, placeholder = 'Select…' }) {
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} required>
+      <option value="">{placeholder}</option>
+      {options.map((o) => {
+        const [v, l] = Array.isArray(o) ? o : [o, o]
+        return <option key={v} value={v}>{l}</option>
+      })}
+    </select>
+  )
+}
+
+const Badge = ({ status }) => <span className={'badge ' + status}>{status}</span>
+const Score = ({ v }) => <span className={'chip ' + tone(v)}>{v ? v.toFixed(2) : '—'}</span>
+
+function Panel({ title, sub, right, children, flush }) {
+  return (
+    <section className="panel">
+      {(title || right) && (
+        <div className="panel-head">
+          <div><h2>{title}</h2>{sub && <p>{sub}</p>}</div>
+          {right}
+        </div>
+      )}
+      <div className={flush ? 'panel-body flush' : 'panel-body'}>{children}</div>
+    </section>
+  )
+}
+
+const Kpi = ({ icon, label, value, accent }) => (
+  <div className={'kpi ' + (accent || '')}>
+    <span className="kpi-icon"><Icon name={icon} size={20} /></span>
+    <div><div className="kpi-v">{value}</div><div className="kpi-l">{label}</div></div>
+  </div>
+)
+
+const Meter = ({ v, max = 5 }) => (
+  <span className="meter"><i className={tone(v)} style={{ width: `${(v / max) * 100}%` }} /></span>
+)
+
+function Empty({ icon = 'list', text }) {
+  return <div className="empty"><Icon name={icon} size={28} /><p>{text}</p></div>
+}
+
+function Success({ title, text, onAgain }) {
+  return (
+    <div className="panel success">
+      <span className="success-icon"><Icon name="check" size={30} /></span>
+      <h2>{title}</h2>
+      <p>{text}</p>
+      <button className="btn" onClick={onAgain}>Submit another</button>
+    </div>
+  )
+}
+
+/* Rating scale: one card per question, five labelled buttons. */
+function Questions({ rows, values, onChange, offset = 0, legend = true }) {
+  return (
+    <div className="qlist">
+      {legend && (
+        <div className="scale-legend">
+          {RATING_LABELS.map((l, i) => <span key={l}><b>{i + 1}</b> {l}</span>)}
+        </div>
+      )}
+      {rows.map(([id, text], i) => (
+        <div key={id} className={'q' + (values[id] ? ' answered' : '')}>
+          <div className="q-text"><span className="q-no">{offset + i + 1}</span>{text}</div>
+          <div className="scale" role="radiogroup" aria-label={text}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button type="button" key={n} role="radio" aria-checked={values[id] === n} title={RATING_LABELS[n - 1]}
+                className={values[id] === n ? 'on s' + n : ''} onClick={() => onChange({ ...values, [id]: n })}>{n}</button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+const groupItems = (list) => {
+  const out = []
+  list.forEach((c) => {
+    const g = c.group || ''
+    let x = out.find((y) => y.g === g)
+    if (!x) { x = { g, items: [] }; out.push(x) }
+    x.items.push(c)
+  })
+  return out
+}
+
+function CriteriaQuestions({ criteria, values, onChange }) {
+  let offset = 0
+  return groupItems(criteria).map(({ g, items }, gi) => {
+    const o = offset
+    offset += items.length
+    return (
+      <div key={g || 'x'} className="qgroup">
+        {g && <h4 className="qgroup-title">{g}</h4>}
+        <Questions rows={items.map((c) => [c.id, c.text])} values={values} onChange={onChange} offset={o} legend={gi === 0} />
+      </div>
+    )
+  })
+}
+
+function CriteriaReadout({ rec, type }) {
+  const { criteriaOf } = useStore()
+  const list = criteriaOf(rec.program, type).filter((c) => rec.ratings[c.id])
+  if (!list.length) return <p className="muted">The ratings for this evaluation are no longer available.</p>
+  return groupItems(list).map(({ g, items }) => (
+    <div key={g || 'x'}>
+      {g && <h4>{g}</h4>}
+      {items.map((c) => <div key={c.id} className="metric"><span>{c.text}</span><Meter v={rec.ratings[c.id]} /><b>{rec.ratings[c.id]}/5</b></div>)}
+    </div>
+  ))
+}
+
+const NoCriteria = ({ what }) => (
+  <Empty icon="list" text={`The administrator has not prepared the ${what} criteria for this program yet. Please check back later.`} />
+)
+
+function Progress({ done, total }) {
+  const pct = Math.round((done / total) * 100)
+  return (
+    <div className="progress">
+      <span>{done} of {total} questions answered</span>
+      <span className="progress-bar"><i style={{ width: pct + '%' }} /></span>
+      <b>{pct}%</b>
+    </div>
+  )
+}
+
+/* ---------- login ---------- */
+
+function Login() {
+  const { login } = useStore()
+  const [email, setEmail] = useState('')
+  const [pw, setPw] = useState('')
+  const [err, setErr] = useState('')
+  const go = (e, p) => setErr(login(e, p))
+  return (
+    <div className="login">
+      <div className="login-hero">
+        <div className="logo"><Icon name="shield" size={26} /> TrainerEval</div>
+        <h1>Quality training starts with honest feedback.</h1>
+        <p>One portal for trainer self-assessment, trainee feedback and departmental review, built for TVET quality assurance.</p>
+        <ul>
+          <li><Icon name="check" size={16} /> Trainers reflect on their own delivery</li>
+          <li><Icon name="check" size={16} /> Trainees rate their trainers anonymously with shared student access</li>
+          <li><Icon name="check" size={16} /> Department heads review and approve</li>
+          <li><Icon name="check" size={16} /> Administrators register users and monitor results</li>
+        </ul>
+      </div>
+      <div className="login-side">
+        <div className="login-card">
+          <h2>Sign in</h2>
+          <p className="muted">Use the credentials provided by your institution.</p>
+          <form onSubmit={(e) => { e.preventDefault(); go(email, pw) }}>
+            <Field label="Email or username"><input type="text" autoComplete="username" placeholder="you@institution.edu" value={email} onChange={(e) => setEmail(e.target.value)} required /></Field>
+            <Field label="Password"><input type="password" placeholder="••••••••" value={pw} onChange={(e) => setPw(e.target.value)} required /></Field>
+            {err && <p className="error">{err}</p>}
+            <button className="btn primary wide">Sign in</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ---------- trainer ---------- */
+
+function SelfEvalForm() {
+  const { user, addSelfEval, units: allUnits, fieldsOf, programs, criteriaOf } = useStore()
+  const me = user
+  const myPrograms = programs.filter((p) => (me.programs || []).includes(p.id))
+  const blank = { program: myPrograms.length === 1 ? myPrograms[0].id : '', year: '', semester: '', unitId: '', field: '', ratings: {}, comment: '' }
+  const [f, setF] = useState(blank)
+  const [done, setDone] = useState(false)
+  const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }))
+  const prog = programs.find((p) => p.id === f.program)
+  const units = allUnits.filter((u) => u.dept === me.dept && u.program === f.program)
+  const criteria = criteriaOf(f.program, 'self')
+  const total = criteria.length
+  const answered = criteria.filter((c) => f.ratings[c.id]).length
+
+  if (!myPrograms.length) return <Panel><Empty icon="list" text="No program has been assigned to you yet. Please contact the administrator." /></Panel>
+  if (done) return <Success title="Self-evaluation submitted" text="Your department head has been notified and will review it. You can track the status under My submissions." onAgain={() => { setDone(false); setF(blank) }} />
+
+  return (
+    <form onSubmit={(e) => {
+      e.preventDefault()
+      if (!total || answered < total) return
+      addSelfEval({ trainerId: me.id, ...f, ratings: Object.fromEntries(criteria.map((c) => [c.id, f.ratings[c.id]])) })
+      setDone(true)
+    }}>
+      {f.program && total > 0 && <Progress done={answered} total={total} />}
+      <Panel title="1 · Trainer profile" sub="Your details are filled in from your account.">
+        <div className="profile">
+          <Avatar name={me.name} size={56} />
+          <div><h3>{me.name}</h3><p className="muted">{me.email}{me.phone ? ` · ${me.phone}` : ''}</p>
+            <p className="tags"><span>{me.dept}</span><span>{me.employment}</span><span>{me.sex}</span></p></div>
+        </div>
+        <div className="grid2">
+          <Field label="Program"><Select value={f.program} onChange={(v) => setF((s) => ({ ...s, program: v, unitId: '', ratings: {} }))} options={myPrograms.map((p) => [p.id, p.name])} /></Field>
+          <Field label="Field of profession"><Select value={f.field} onChange={set('field')} options={fieldsOf(me.dept)} /></Field>
+          <Field label="Academic year"><Select value={f.year} onChange={set('year')} options={YEARS} /></Field>
+          <Field label="Semester"><Select value={f.semester} onChange={set('semester')} options={SEMESTERS} /></Field>
+        </div>
+        <Field label={`${prog?.unitLabel ?? 'Unit / course'} you are currently delivering`}>
+          <Select value={f.unitId} onChange={set('unitId')} options={units.map((u) => [u.id, u.title])} placeholder={f.program ? 'Select…' : 'Choose a program first'} />
+        </Field>
+      </Panel>
+      <Panel title="2 · Self-assessment checklist" sub={prog ? `${prog.name} program · rate how well each statement describes you.` : 'Choose a program above.'}>
+        {!f.program ? <Empty icon="list" text="Choose a program to see its checklist." /> : !total ? <NoCriteria what="self-assessment" /> : (
+          <CriteriaQuestions criteria={criteria} values={f.ratings} onChange={set('ratings')} />
+        )}
+      </Panel>
+      <Panel title="3 · Reflection">
+        <Field label="Strengths, challenges and your improvement plan" required={false}>
+          <textarea rows={4} placeholder="Write a short reflection…" value={f.comment} onChange={(e) => set('comment')(e.target.value)} />
+        </Field>
+        <div className="form-actions">
+          {total > 0 && answered < total && <span className="hint">Answer all {total} questions to submit.</span>}
+          <button className="btn primary" disabled={!total || answered < total}>Submit for approval</button>
+        </div>
+      </Panel>
+    </form>
+  )
+}
+
+function MySelfEvals() {
+  const { user, selfEvals, unitTitle, programName } = useStore()
+  const [q, setQ] = useState('')
+  const [st, setSt] = useState('')
+  const [year, setYear] = useState('')
+  const [sem, setSem] = useState('')
+  const mine = selfEvals.filter((e) => e.trainerId === user.trainerId && (!st || e.status === st) && (!year || e.year === year) && (!sem || e.semester === sem) && hit(q, unitTitle(e.unitId), e.headNote || '', e.comment || ''))
+  return (
+    <Panel title="Submission history" sub="Self-evaluations you have sent for approval." flush>
+      <div className="toolbar pad">
+        <Search value={q} onChange={setQ} placeholder="Search unit or note…" />
+        <Pick value={st} onChange={setSt} all="Any status" options={['pending', 'approved', 'rejected']} />
+        <Period year={year} setYear={setYear} sem={sem} setSem={setSem} />
+        <ClearBtn active={q || st || year || sem} onClick={() => { setQ(''); setSt(''); setYear(''); setSem('') }} />
+      </div>
+      {!mine.length ? <Empty text="No self-evaluations match." /> : (
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>Submitted</th><th>Program</th><th>Period</th><th>Unit / course</th><th>Score</th><th>Status</th><th>Department head note</th></tr></thead>
+          <tbody>
+            {mine.map((e) => (
+              <tr key={e.id}>
+                <td>{e.date}</td><td>{programName(e.program)}</td><td>{e.year} · Sem {e.semester}</td><td>{unitTitle(e.unitId)}</td>
+                <td><Score v={avg(e.ratings)} /></td><td><Badge status={e.status} /></td><td className="muted">{e.headNote || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      )}
+    </Panel>
+  )
+}
+
+function ProgramBreakdown({ program, stu, dep, self }) {
+  const { criteriaOf } = useStore()
+  const block = (title, evals, type) => {
+    const crit = criteriaOf(program.id, type).filter((c) => evals.some((e) => e.ratings[c.id]))
+    return (
+      <div className="bd-block">
+        <h4>{title}</h4>
+        {!evals.length ? <p className="muted">None yet.</p> : crit.map((c) => {
+          const v = mean(evals.filter((e) => e.ratings[c.id]).map((e) => e.ratings[c.id]))
+          return <div key={c.id} className="metric"><span>{c.text}</span><Meter v={v} /><Score v={v} /></div>
+        })}
+      </div>
+    )
+  }
+  return (
+    <Panel title={`${program.name} program`} sub="Average rating per criterion, using the checklist for this program.">
+      {block('Student feedback', stu, 'student')}
+      {block('Department evaluation', dep, 'dept')}
+      {block('Self evaluation (approved)', self, 'self')}
+    </Panel>
+  )
+}
+
+function MyResults() {
+  const { user, studentEvals: sAll, selfEvals: seAll, deptEvals: dAll, programs } = useStore()
+  const [year, setYear] = useState('')
+  const [sem, setSem] = useState('')
+  const [pg, setPg] = useState('')
+  const inP = (e) => (!year || e.year === year) && (!sem || e.semester === sem) && (!pg || e.program === pg)
+  const studentEvals = sAll.filter(inP), selfEvals = seAll.filter(inP), deptEvals = dAll.filter(inP)
+  const sc = trainerScores(user.id, { studentEvals, selfEvals, deptEvals })
+  const stu = studentEvals.filter((e) => e.trainerId === user.id)
+  const dep = deptEvals.filter((e) => e.trainerId === user.id)
+  const self = selfEvals.filter((e) => e.trainerId === user.id)
+  const approvedSelf = self.filter((e) => e.status === 'approved')
+  const mine = programs.filter((p) => (user.programs || []).includes(p.id))
+  const shown = mine.filter((p) => [...stu, ...dep, ...approvedSelf].some((e) => e.program === p.id))
+  const sources = [
+    { key: 'student', title: 'Students', note: `${sc.student.n} evaluation${sc.student.n === 1 ? '' : 's'}`, icon: 'users' },
+    { key: 'dept', title: 'Department', note: `${sc.dept.n} evaluation${sc.dept.n === 1 ? '' : 's'}`, icon: 'shield' },
+    { key: 'self', title: 'Self evaluation', note: `${sc.self.n} approved${self.length > approvedSelf.length ? `, ${self.length - approvedSelf.length} awaiting approval` : ''}`, icon: 'user' },
+  ]
+  return (
+    <>
+      <div className="toolbar">
+        <Pick value={pg} onChange={setPg} all="All programs" options={mine.map((p) => [p.id, p.name])} />
+        <Period year={year} setYear={setYear} sem={sem} setSem={setSem} />
+        <ClearBtn active={pg || year || sem} onClick={() => { setPg(''); setYear(''); setSem('') }} />
+      </div>
+      <div className="overall">
+        <div>
+          <small>Overall total</small>
+          <div className="overall-v">{sc.overall ? sc.overall.toFixed(2) : '—'}<span> / 5</span></div>
+          <div className="overall-g">{gradeLabel(sc.overall)}{sc.overall ? ` · ${Math.round((sc.overall / 5) * 100)}%` : ''}</div>
+        </div>
+        <div className="overall-r">
+          <Meter v={sc.overall} />
+          <p>Weighted average: students {WEIGHTS.student}%, department {WEIGHTS.dept}%, self {WEIGHTS.self}%.
+            {sc.covered < 100 && sc.covered > 0 && ` Some results are not in yet, so this total uses the ${sc.covered}% available.`}</p>
+        </div>
+      </div>
+      <div className="kpis">
+        {sources.map((x) => (
+          <div key={x.key} className="source">
+            <div className="source-top"><span className="kpi-icon"><Icon name={x.icon} size={18} /></span><span className="w">{WEIGHTS[x.key]}% weight</span></div>
+            <small>{x.title}</small>
+            <div className="source-v">{sc[x.key].v ? sc[x.key].v.toFixed(2) : '—'}<span> / 5</span></div>
+            <Meter v={sc[x.key].v} />
+            <small>{x.note}</small>
+          </div>
+        ))}
+      </div>
+      {!shown.length && <Panel><Empty icon="chart" text="No results yet for the selected filters." /></Panel>}
+      {shown.map((p) => (
+        <ProgramBreakdown key={p.id} program={p} stu={stu.filter((e) => e.program === p.id)} dep={dep.filter((e) => e.program === p.id)} self={approvedSelf.filter((e) => e.program === p.id)} />
+      ))}
+      <Panel title="Comments" sub="Trainee comments are anonymous.">
+        {dep.filter((e) => e.comment).map((e) => <blockquote key={e.id}>“{e.comment}”<small>Department · {e.date}</small></blockquote>)}
+        {stu.filter((e) => e.comment).map((e) => <blockquote key={e.id}>“{e.comment}”<small>Student · {e.date}</small></blockquote>)}
+        {![...stu, ...dep].some((e) => e.comment) && <Empty icon="edit" text="No comments yet." />}
+      </Panel>
+    </>
+  )
+}
+
+/* ---------- student ---------- */
+
+function StudentForm() {
+  const { user, addStudentEval, trainers: allTrainers, units: allUnits, fieldsOf, programs, criteriaOf } = useStore()
+  const prog = programs.find((p) => p.id === user.programId)
+  const blank = { trainerId: '', unitId: '', field: '', section: '', level: '', year: '', semester: '', ratings: {}, comment: '' }
+  const [f, setF] = useState(blank)
+  const [done, setDone] = useState(false)
+  const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }))
+  // A student login is tied to one program and one department: only those trainers and courses appear.
+  const trainers = allTrainers.filter((t) => t.active && t.dept === user.dept && (t.programs || []).includes(prog.id))
+  const units = allUnits.filter((u) => u.dept === user.dept && u.program === prog.id)
+  const criteria = criteriaOf(prog.id, 'student')
+  const total = criteria.length
+  const answered = criteria.filter((c) => f.ratings[c.id]).length
+
+  if (done) return <Success title="Thank you for your feedback" text="Your evaluation was submitted anonymously and helps improve the quality of teaching." onAgain={() => { setDone(false); setF(blank) }} />
+
+  return (
+    <form onSubmit={(e) => {
+      e.preventDefault()
+      if (!total || answered < total) return
+      addStudentEval({ ...f, program: prog.id, dept: user.dept, level: Number(f.level), ratings: Object.fromEntries(criteria.map((c) => [c.id, f.ratings[c.id]])) })
+      setDone(true)
+    }}>
+      <div className="notice"><Icon name="shield" size={18} /> Your response is anonymous. You are signed in for <b>&nbsp;{prog.name} · {user.dept}&nbsp;</b> and can only evaluate trainers of this department.</div>
+      {total > 0 && <Progress done={answered} total={total} />}
+      <Panel title="1 · Class details" sub={`Tell us which ${prog.unitLabel.toLowerCase()} and trainer you are evaluating.`}>
+        <div className="grid2">
+          <Field label="Program"><input value={prog.name} disabled /></Field>
+          <Field label="Department"><input value={user.dept} disabled /></Field>
+          <Field label="Trainer being evaluated"><Select value={f.trainerId} onChange={set('trainerId')} options={trainers.map((t) => [t.id, t.name])} /></Field>
+          <Field label={prog.unitLabel}><Select value={f.unitId} onChange={set('unitId')} options={units.map((u) => [u.id, u.title])} /></Field>
+          <Field label="Field of profession"><Select value={f.field} onChange={set('field')} options={fieldsOf(user.dept)} /></Field>
+          <Field label="Section"><Select value={f.section} onChange={set('section')} options={SECTIONS} /></Field>
+        </div>
+        <div className="grid3">
+          <Field label={prog.levelLabel}><Select value={f.level} onChange={set('level')} options={prog.levels} /></Field>
+          <Field label="Academic year"><Select value={f.year} onChange={set('year')} options={YEARS} /></Field>
+          <Field label="Semester"><Select value={f.semester} onChange={set('semester')} options={SEMESTERS} /></Field>
+        </div>
+      </Panel>
+      <Panel title="2 · Rate your trainer" sub="1 = Very poor, 5 = Excellent.">
+        {!total ? <NoCriteria what="evaluation" /> : <CriteriaQuestions criteria={criteria} values={f.ratings} onChange={set('ratings')} />}
+      </Panel>
+      <Panel title="3 · Additional comments">
+        <Field label="Anything else you would like to share?" required={false}>
+          <textarea rows={4} placeholder="Optional" value={f.comment} onChange={(e) => set('comment')(e.target.value)} />
+        </Field>
+        <div className="form-actions">
+          {total > 0 && answered < total && <span className="hint">Answer all {total} questions to submit.</span>}
+          <button className="btn primary" disabled={!total || answered < total}>Submit evaluation</button>
+        </div>
+      </Panel>
+    </form>
+  )
+}
+
+/* ---------- department head ---------- */
+
+function Approvals() {
+  const { user, selfEvals, review, trainers, trainerName, unitTitle, userOf, programName } = useStore()
+  const [notes, setNotes] = useState({})
+  const [filter, setFilter] = useState('pending')
+  const [q, setQ] = useState('')
+  const [year, setYear] = useState('')
+  const [sem, setSem] = useState('')
+  const mineAll = selfEvals.filter((e) => trainers.find((t) => t.id === e.trainerId)?.dept === user.dept)
+  const list = mineAll.filter((e) => (filter === 'all' || e.status === filter) && (!year || e.year === year) && (!sem || e.semester === sem) &&
+    hit(q, trainerName(e.trainerId), userOf(e.trainerId)?.phone || '', unitTitle(e.unitId)))
+  const count = (s) => mineAll.filter((e) => s === 'all' || e.status === s).length
+  return (
+    <Panel title="Self-evaluation review queue" sub={`${user.dept} department`} right={
+      <div className="tabs">{['pending', 'approved', 'rejected', 'all'].map((s) => (
+        <button key={s} className={filter === s ? 'on' : ''} onClick={() => setFilter(s)}>{s}<em>{count(s)}</em></button>
+      ))}</div>
+    }>
+      <div className="toolbar">
+        <Search value={q} onChange={setQ} placeholder="Search trainer, phone or unit…" />
+        <Period year={year} setYear={setYear} sem={sem} setSem={setSem} />
+        <ClearBtn active={q || year || sem} onClick={() => { setQ(''); setYear(''); setSem('') }} />
+      </div>
+      {!list.length && <Empty icon="check" text="Nothing to review here." />}
+      {list.map((e) => (
+        <details key={e.id} className="review-card">
+          <summary>
+            <Avatar name={trainerName(e.trainerId)} />
+            <span className="rc-main"><b>{trainerName(e.trainerId)}</b><small>{programName(e.program)} · {unitTitle(e.unitId)} · {e.year} · Sem {e.semester}</small></span>
+            <Score v={avg(e.ratings)} /><Badge status={e.status} />
+          </summary>
+          <div className="rc-body">
+            <CriteriaReadout rec={e} type="self" />
+            {e.comment && <blockquote>“{e.comment}”<small>Trainer reflection</small></blockquote>}
+            {e.status === 'pending' ? (
+              <div className="decision">
+                <textarea rows={2} placeholder="Add a note for the trainer (optional)" value={notes[e.id] || ''} onChange={(ev) => setNotes({ ...notes, [e.id]: ev.target.value })} />
+                <div>
+                  <button className="btn success" onClick={() => review(e.id, 'approved', notes[e.id] || '')}>Approve</button>
+                  <button className="btn danger" onClick={() => review(e.id, 'rejected', notes[e.id] || '')}>Reject</button>
+                </div>
+              </div>
+            ) : <p className="muted">Decision note: {e.headNote || '—'}</p>}
+          </div>
+        </details>
+      ))}
+    </Panel>
+  )
+}
+
+/* ---------- dashboards ---------- */
+
+function DeptEvalPage() {
+  const { user, trainers, deptEvals, addDeptEval, trainerName, programs, criteriaOf, programName } = useStore()
+  const mine = trainers.filter((t) => t.active && t.dept === user.dept)
+  const blank = { trainerId: '', program: '', year: '', semester: '', ratings: {}, comment: '' }
+  const [f, setF] = useState(blank)
+  const [saved, setSaved] = useState(false)
+  const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }))
+  const trainer = mine.find((t) => t.id === f.trainerId)
+  const progOptions = programs.filter((p) => (trainer?.programs || []).includes(p.id))
+  const criteria = criteriaOf(f.program, 'dept')
+  const total = criteria.length
+  const answered = criteria.filter((c) => f.ratings[c.id]).length
+  const [q, setQ] = useState('')
+  const [hy, setHy] = useState('')
+  const [hs, setHs] = useState('')
+  const history = deptEvals.filter((e) => mine.some((t) => t.id === e.trainerId) && (!hy || e.year === hy) && (!hs || e.semester === hs) &&
+    hit(q, trainerName(e.trainerId), mine.find((t) => t.id === e.trainerId)?.phone || '', programName(e.program), e.comment || ''))
+  return (
+    <>
+      <form onSubmit={(e) => {
+        e.preventDefault()
+        if (!total || answered < total) return
+        addDeptEval({ ...f, headId: user.id, ratings: Object.fromEntries(criteria.map((c) => [c.id, f.ratings[c.id]])) })
+        setF(blank); setSaved(true)
+      }}>
+        {saved && <div className="notice ok"><Icon name="check" size={18} /> Evaluation saved. The trainer can now see it in their results.</div>}
+        {total > 0 && <Progress done={answered} total={total} />}
+        <Panel title="1 · Who are you evaluating?" sub={`Trainers in the ${user.dept} department.`}>
+          <div className="grid2">
+            <Field label="Trainer"><Select value={f.trainerId} onChange={(v) => { setSaved(false); const t = mine.find((x) => x.id === v); setF((s) => ({ ...s, trainerId: v, program: t?.programs?.length === 1 ? t.programs[0] : '', ratings: {} })) }} options={mine.map((t) => [t.id, t.name])} /></Field>
+            <Field label="Program"><Select value={f.program} onChange={(v) => setF((s) => ({ ...s, program: v, ratings: {} }))} options={progOptions.map((p) => [p.id, p.name])} placeholder={f.trainerId ? 'Select…' : 'Choose a trainer first'} /></Field>
+            <Field label="Academic year"><Select value={f.year} onChange={set('year')} options={YEARS} /></Field>
+            <Field label="Semester"><Select value={f.semester} onChange={set('semester')} options={SEMESTERS} /></Field>
+          </div>
+        </Panel>
+        <Panel title="2 · Department evaluation" sub="1 = Very poor, 5 = Excellent.">
+          {!f.program ? <Empty icon="list" text="Choose a trainer and program to see the checklist." /> : !total ? <NoCriteria what="department evaluation" /> : (
+            <CriteriaQuestions criteria={criteria} values={f.ratings} onChange={set('ratings')} />
+          )}
+        </Panel>
+        <Panel title="3 · Comments">
+          <Field label="Remarks for the trainer" required={false}><textarea rows={3} value={f.comment} onChange={(e) => set('comment')(e.target.value)} /></Field>
+          <div className="form-actions">
+            {total > 0 && answered < total && <span className="hint">Answer all {total} questions to submit.</span>}
+            <button className="btn primary" disabled={!total || answered < total}>Submit evaluation</button>
+          </div>
+        </Panel>
+      </form>
+      <Panel title="Evaluations you have submitted" flush>
+        <div className="toolbar pad">
+          <Search value={q} onChange={setQ} placeholder="Search trainer, phone, program or remark…" />
+          <Period year={hy} setYear={setHy} sem={hs} setSem={setHs} />
+          <ClearBtn active={q || hy || hs} onClick={() => { setQ(''); setHy(''); setHs('') }} />
+        </div>
+        {!history.length ? <Empty text="No evaluations found." /> : (
+          <div className="table-wrap"><table className="table">
+            <thead><tr><th>Date</th><th>Trainer</th><th>Program</th><th>Period</th><th>Score</th></tr></thead>
+            <tbody>{history.map((e) => <tr key={e.id}><td>{e.date}</td><td><b>{trainerName(e.trainerId)}</b></td><td>{programName(e.program)}</td><td>{e.year} · Sem {e.semester}</td><td><Score v={avg(e.ratings)} /></td></tr>)}</tbody>
+          </table></div>
+        )}
+      </Panel>
+    </>
+  )
+}
+
+function Dashboard({ dept }) {
+  const { selfEvals, studentEvals, deptEvals, trainers: all, deptNames, programs, criteriaOf } = useStore()
+  const [year, setYear] = useState('')
+  const [sem, setSem] = useState('')
+  const [q, setQ] = useState('')
+  const [dp, setDp] = useState('')
+  const [pg, setPg] = useState('')
+  const trainers = all.filter((t) => t.active && (!dept || t.dept === dept))
+  const inScope = (e) => (!year || e.year === year) && (!sem || e.semester === sem) && (!pg || e.program === pg)
+  const rows = trainers.map((t) => {
+    const sv = studentEvals.filter((e) => e.trainerId === t.id && inScope(e))
+    const se = selfEvals.filter((e) => e.trainerId === t.id && inScope(e))
+    return { t, n: sv.length, student: mean(sv.map((e) => avg(e.ratings))), self: mean(se.map((e) => avg(e.ratings))), status: se[0]?.status ?? 'none' }
+  })
+  const shown = rows.filter((r) => (!dp || r.t.dept === dp) && hit(q, r.t.name, r.t.phone || '', r.t.email, r.t.dept))
+  const scoped = studentEvals.filter((e) => trainers.some((t) => t.id === e.trainerId) && inScope(e))
+  const byProgram = programs.map((p) => ({ p, list: scoped.filter((e) => e.program === p.id) })).filter((x) => x.list.length)
+  const overall = mean(scoped.map((e) => avg(e.ratings)))
+  const pending = selfEvals.filter((e) => e.status === 'pending' && trainers.some((t) => t.id === e.trainerId)).length
+  const dist = [1, 2, 3, 4, 5].map((n) => scoped.reduce((a, e) => a + Object.values(e.ratings).filter((v) => v === n).length, 0))
+  const distMax = Math.max(...dist, 1)
+  const ranked = rows.filter((r) => r.n).sort((a, b) => b.student - a.student)
+
+  const exportCsv = () => {
+    const head = ['Trainer', 'Department', 'Student responses', 'Student avg', 'Self avg', 'Self-eval status']
+    const lines = [head, ...rows.map((r) => [r.t.name, r.t.dept, r.n, r.student.toFixed(2), r.self.toFixed(2), r.status])]
+    const blob = new Blob([lines.map((l) => l.map((c) => `"${c}"`).join(',')).join('\n')], { type: 'text/csv' })
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'trainer-evaluation-summary.csv' })
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
+  return (
+    <>
+      <div className="toolbar">
+        <Search value={q} onChange={setQ} placeholder="Search trainer name, phone, department…" />
+        {!dept && <Pick value={dp} onChange={setDp} all="All departments" options={deptNames} />}
+        <Pick value={pg} onChange={setPg} all="All programs" options={programs.map((x) => [x.id, x.name])} />
+        <Period year={year} setYear={setYear} sem={sem} setSem={setSem} />
+        <ClearBtn active={q || dp || pg || year || sem} onClick={() => { setQ(''); setDp(''); setPg(''); setYear(''); setSem('') }} />
+        <span className="spacer" />
+        <button className="btn" onClick={exportCsv}><Icon name="download" size={16} /> Export CSV</button>
+      </div>
+      <div className="kpis">
+        <Kpi icon="users" label="Trainers" value={trainers.length} />
+        <Kpi icon="edit" label="Student evaluations" value={scoped.length} accent="violet" />
+        <Kpi icon="star" label="Average rating" value={overall ? overall.toFixed(2) : '—'} accent="green" />
+        <Kpi icon="clock" label="Pending approvals" value={pending} accent="amber" />
+      </div>
+      <div className="cols wide-left">
+        <Panel title="Trainer performance" sub="Average ratings across trainee evaluations." flush>
+          <div className="table-wrap"><table className="table">
+            <thead><tr><th>Trainer</th><th>Responses</th><th>Student rating</th><th>Self</th><th>Self-eval</th><th>Overall</th></tr></thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr key={r.t.id}>
+                  <td><div className="person"><Avatar name={r.t.name} /><span><b>{r.t.name}</b><small>{r.t.dept}</small></span></div></td>
+                  <td>{r.n}</td>
+                  <td><div className="inline-meter"><Meter v={r.student} /><Score v={r.student} /></div></td>
+                  <td><Score v={r.self} /></td>
+                  <td>{r.status === 'none' ? <span className="muted">—</span> : <Badge status={r.status} />}</td>
+                  <td><Score v={trainerScores(r.t.id, { studentEvals, selfEvals, deptEvals }).overall} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+          {!shown.length && <Empty icon="users" text="No trainers match your search." />}
+        </Panel>
+        <div className="stack">
+          <Panel title="Top rated" sub="See the Top 10 page for the full ranking.">
+            {!ranked.length && <Empty icon="star" text="No data" />}
+            {ranked.slice(0, 3).map((r, i) => (
+              <div key={r.t.id} className="rank"><span className="rank-n">{i + 1}</span><Avatar name={r.t.name} size={32} /><b>{r.t.name}</b><Score v={r.student} /></div>
+            ))}
+          </Panel>
+          <Panel title="Rating distribution" sub="All answers given">
+            {dist.map((c, i) => (
+              <div key={i} className="dist"><span>{i + 1}★</span><span className="meter"><i className={'s' + (i + 1)} style={{ width: `${(c / distMax) * 100}%` }} /></span><b>{c}</b></div>
+            ))}
+          </Panel>
+        </div>
+      </div>
+      <Panel title="Average by question" sub="Across all trainee evaluations in scope.">
+        {byProgram.map(({ p, list }) => (
+          <div key={p.id} className="bd-block">
+            <h4>{p.name}</h4>
+            {criteriaOf(p.id, 'student').map((c) => {
+              const v = mean(list.filter((e) => e.ratings[c.id]).map((e) => e.ratings[c.id]))
+              return <div key={c.id} className="metric"><span>{c.text}</span><Meter v={v} /><Score v={v} /></div>
+            })}
+          </div>
+        ))}
+        {!byProgram.length && <Empty icon="chart" text="No student evaluations in this scope." />}
+      </Panel>
+    </>
+  )
+}
+
+function TopTen({ dept: fixedDept }) {
+  const { studentEvals, selfEvals, trainers: all, deptNames, programs } = useStore()
+  const [pg, setPg] = useState('')
+  const [dept, setDept] = useState(fixedDept || '')
+  const [q, setQ] = useState('')
+  const [year, setYear] = useState('')
+  const [sem, setSem] = useState('')
+  const inScope = (e) => (!year || e.year === year) && (!sem || e.semester === sem) && (!pg || e.program === pg)
+  const ranked = all
+    .filter((t) => t.active && (!dept || t.dept === dept))
+    .map((t) => {
+      const sv = studentEvals.filter((e) => e.trainerId === t.id && inScope(e))
+      const se = selfEvals.filter((e) => e.trainerId === t.id && e.status === 'approved' && inScope(e))
+      return { t, n: sv.length, score: mean(sv.map((e) => avg(e.ratings))), self: mean(se.map((e) => avg(e.ratings))) }
+    })
+    .filter((r) => r.n > 0)
+    .sort((a, b) => b.score - a.score || b.n - a.n)
+    .slice(0, 10)
+  const view = ranked.map((r, i) => ({ r, i })).filter(({ r }) => hit(q, r.t.name, r.t.phone || '', r.t.dept))
+  const podium = [ranked[1], ranked[0], ranked[2]]
+  const medal = ['gold', 'silver', 'bronze']
+
+  const exportCsv = () => {
+    const lines = [['Rank', 'Trainer', 'Department', 'Responses', 'Student rating', 'Approved self rating'],
+      ...ranked.map((r, i) => [i + 1, r.t.name, r.t.dept, r.n, r.score.toFixed(2), r.self ? r.self.toFixed(2) : ''])]
+    const blob = new Blob([lines.map((l) => l.map((c) => `"${c}"`).join(',')).join('\n')], { type: 'text/csv' })
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'top-10-trainers.csv' })
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
+  return (
+    <>
+      <div className="toolbar">
+        <Search value={q} onChange={setQ} placeholder="Find a trainer in the Top 10…" />
+        {!fixedDept && <select value={dept} onChange={(e) => setDept(e.target.value)}><option value="">All departments</option>{deptNames.map((d) => <option key={d}>{d}</option>)}</select>}
+        <Pick value={pg} onChange={setPg} all="All programs" options={programs.map((x) => [x.id, x.name])} />
+        <Period year={year} setYear={setYear} sem={sem} setSem={setSem} />
+        <ClearBtn active={q || (!fixedDept && dept) || pg || year || sem} onClick={() => { setQ(''); if (!fixedDept) setDept(''); setPg(''); setYear(''); setSem('') }} />
+        <span className="spacer" />
+        <button className="btn" onClick={exportCsv} disabled={!ranked.length}><Icon name="download" size={16} /> Export CSV</button>
+      </div>
+      {!ranked.length ? <Panel><Empty icon="star" text="No evaluations match these filters." /></Panel> : (
+        <>
+          <div className="podium">
+            {podium.map((r) => {
+              if (!r) return <div key="empty" />
+              const pos = ranked.indexOf(r)
+              return (
+                <div key={r.t.id} className={'pod ' + medal[pos]}>
+                  <span className="pod-medal">{pos + 1}</span>
+                  <Avatar name={r.t.name} size={pos === 0 ? 72 : 60} />
+                  <h3>{r.t.name}</h3>
+                  <small>{r.t.dept}</small>
+                  <div className="pod-score">{r.score.toFixed(2)}<span> / 5</span></div>
+                  <small>{r.n} evaluation{r.n === 1 ? '' : 's'}</small>
+                </div>
+              )
+            })}
+          </div>
+          <Panel title="Top 10 rated trainers" sub="Ranked by average trainee rating." flush>
+            <div className="table-wrap"><table className="table">
+              <thead><tr><th>Rank</th><th>Trainer</th><th>Department</th><th>Evaluations</th><th>Trainee rating</th><th>Approved self-rating</th></tr></thead>
+              <tbody>
+                {view.map(({ r, i }) => (
+                  <tr key={r.t.id}>
+                    <td><span className={'rank-n ' + (medal[i] || 'plain')}>{i + 1}</span></td>
+                    <td><div className="person"><Avatar name={r.t.name} /><span><b>{r.t.name}</b><small>{r.t.employment}</small></span></div></td>
+                    <td>{r.t.dept}</td>
+                    <td>{r.n}</td>
+                    <td><div className="inline-meter"><Meter v={r.score} /><Score v={r.score} /></div></td>
+                    <td><Score v={r.self} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table></div>
+            {!view.length && <Empty icon="users" text="No one in the Top 10 matches your search." />}
+          </Panel>
+        </>
+      )}
+    </>
+  )
+}
+
+function DepartmentCard({ d }) {
+  const { users, units, updateDepartment, deleteDepartment, addUnit, deleteUnit, programs, programName } = useStore()
+  const [open, setOpen] = useState(false)
+  const [name, setName] = useState(d.name)
+  const [field, setField] = useState('')
+  const [unit, setUnit] = useState('')
+  const [up, setUp] = useState(programs[0]?.id || '')
+  const [msg, setMsg] = useState('')
+  const members = users.filter((u) => u.dept === d.name)
+  const head = members.find((u) => u.role === 'head' && u.active)
+  const myUnits = units.filter((u) => u.dept === d.name)
+  const nTrainers = members.filter((u) => u.role === 'trainer').length
+  const run = (res, after) => { setMsg(res || ''); if (!res && after) after() }
+  return (
+    <section className="panel dept">
+      <div className="dept-top">
+        <span className="kpi-icon"><Icon name="building" size={20} /></span>
+        <div className="dept-main"><h2>{d.name}</h2>
+          <p>{head ? `Head: ${head.name}` : <em className="warn">No department head assigned</em>} · {nTrainers} trainer{nTrainers === 1 ? '' : 's'} · {d.fields.length} field{d.fields.length === 1 ? '' : 's'} · {myUnits.length} unit{myUnits.length === 1 ? '' : 's'}</p></div>
+        <button className="btn" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Manage'}</button>
+      </div>
+      {open && (
+        <div className="dept-body">
+          <h4>Department name</h4>
+          <div className="inline-form">
+            <input value={name} onChange={(e) => setName(e.target.value)} />
+            <button className="btn" onClick={() => run(updateDepartment(d.id, { name, fields: d.fields }))} disabled={!name.trim() || name === d.name}>Rename</button>
+          </div>
+          <h4>Fields of profession</h4>
+          <div className="chips">
+            {d.fields.map((f) => <span key={f} className="chip-x">{f}<button aria-label={`Remove ${f}`} onClick={() => run(updateDepartment(d.id, { name: d.name, fields: d.fields.filter((x) => x !== f) }))}>×</button></span>)}
+            {!d.fields.length && <span className="muted">None yet.</span>}
+          </div>
+          <form className="inline-form" onSubmit={(e) => { e.preventDefault(); const v = field.trim(); if (!v || d.fields.includes(v)) return; run(updateDepartment(d.id, { name: d.name, fields: [...d.fields, v] }), () => setField('')) }}>
+            <input placeholder="Add field, e.g. Accounting" value={field} onChange={(e) => setField(e.target.value)} />
+            <button className="btn">Add field</button>
+          </form>
+          <h4>Units of competency / courses</h4>
+          <ul className="unit-list">
+            {myUnits.map((u) => <li key={u.id}><span>{u.title} <em className="tag">{programName(u.program)}</em></span><button className="link red" onClick={() => run(deleteUnit(u.id))}>Remove</button></li>)}
+            {!myUnits.length && <li className="muted">None yet. Trainers and students pick from this list.</li>}
+          </ul>
+          <form className="inline-form" onSubmit={(e) => { e.preventDefault(); run(addUnit(unit, d.name, up), () => setUnit('')) }}>
+            <input placeholder="Add unit of competency or course" value={unit} onChange={(e) => setUnit(e.target.value)} />
+            <select value={up} onChange={(e) => setUp(e.target.value)} aria-label="Program">{programs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+            <button className="btn">Add unit</button>
+          </form>
+          {msg && <p className="error">{msg}</p>}
+          <div className="dept-danger">
+            <button className="btn danger" onClick={() => confirm(`Delete the ${d.name} department and its units?`) && run(deleteDepartment(d.id))}>Delete department</button>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function Departments() {
+  const { departments, users, units, addDepartment } = useStore()
+  const [name, setName] = useState('')
+  const [fields, setFields] = useState('')
+  const [err, setErr] = useState('')
+  const [show, setShow] = useState(false)
+  const [q, setQ] = useState('')
+  const [headF, setHeadF] = useState('')
+  const submit = (e) => {
+    e.preventDefault()
+    const list = [...new Set(fields.split(',').map((x) => x.trim()).filter(Boolean))]
+    const r = addDepartment(name, list)
+    setErr(r)
+    if (!r) { setName(''); setFields(''); setShow(false) }
+  }
+  const headOf = (d) => users.find((u) => u.role === 'head' && u.active && u.dept === d.name)
+  const shownDepts = departments.filter((d) =>
+    (!headF || (headF === 'with') === !!headOf(d)) &&
+    hit(q, d.name, d.fields, units.filter((u) => u.dept === d.name).map((u) => u.title), headOf(d)?.name || '', headOf(d)?.phone || ''))
+  return (
+    <>
+      <div className="kpis">
+        <Kpi icon="building" label="Departments" value={departments.length} />
+        <Kpi icon="user" label="Trainers" value={users.filter((u) => u.role === 'trainer').length} accent="violet" />
+        <Kpi icon="list" label="Units of competency" value={units.length} accent="green" />
+        <Kpi icon="shield" label="Departments without a head" value={departments.filter((d) => !users.some((u) => u.role === 'head' && u.active && u.dept === d.name)).length} accent="amber" />
+      </div>
+      <Panel title="Register a department" sub="Add a new department, then register its head under User management." right={!show && <button className="btn primary" onClick={() => setShow(true)}>+ Register department</button>}>
+        {show ? (
+          <form onSubmit={submit}>
+            <div className="grid2">
+              <Field label="Department name"><input value={name} onChange={(e) => setName(e.target.value)} required /></Field>
+              <Field label="Fields of profession" required={false} hint="Separate with commas. You can add more later."><input placeholder="Accounting, Marketing" value={fields} onChange={(e) => setFields(e.target.value)} /></Field>
+            </div>
+            {err && <p className="error">{err}</p>}
+            <div className="form-actions"><button type="button" className="btn" onClick={() => setShow(false)}>Cancel</button><button className="btn primary">Register department</button></div>
+          </form>
+        ) : <p className="muted">Use the button to add a department.</p>}
+      </Panel>
+      <div className="toolbar">
+        <Search value={q} onChange={setQ} placeholder="Search department, field, unit or head…" />
+        <Pick value={headF} onChange={setHeadF} all="Any head status" options={[['with', 'Has a head'], ['without', 'No head']]} />
+        <ClearBtn active={q || headF} onClick={() => { setQ(''); setHeadF('') }} />
+      </div>
+      {shownDepts.map((d) => <DepartmentCard key={d.id} d={d} />)}
+      {!shownDepts.length && <Panel><Empty icon="building" text="No departments match your search." /></Panel>}
+    </>
+  )
+}
+
+function UserForm({ initial, onSave, onClose }) {
+  const { deptNames, programs } = useStore()
+  const editing = !!initial
+  const [f, setF] = useState(initial ?? { role: 'trainer', name: '', email: '', phone: '', password: '', dept: '', sex: '', employment: '', programs: [] })
+  const [err, setErr] = useState('')
+  const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }))
+  const needsDept = f.role !== 'admin'
+  const submit = (e) => {
+    e.preventDefault()
+    const patch = { ...f }
+    if (!needsDept) { delete patch.dept; delete patch.sex; delete patch.employment }
+    if (f.role !== 'trainer') { delete patch.sex; delete patch.employment }
+    if (f.role !== 'trainer') delete patch.programs
+    else if (!(f.programs || []).length) { setErr('Select at least one program this trainer teaches.'); return }
+    if (editing && !patch.password) delete patch.password
+    const res = onSave(patch)
+    if (res) setErr(res); else onClose()
+  }
+  return (
+    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form className="modal" onSubmit={submit}>
+        <div className="modal-head">
+          <h2>{editing ? 'Edit user' : 'Register new user'}</h2>
+          <button type="button" className="x" aria-label="Close" onClick={onClose}>×</button>
+        </div>
+        <div className="modal-body">
+          <Field label="Role">
+            <select value={f.role} disabled={editing} onChange={(e) => set('role')(e.target.value)}>
+              {STAFF_ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </Field>
+          <Field label="Full name"><input value={f.name} onChange={(e) => set('name')(e.target.value)} required /></Field>
+          <div className="grid2">
+            <Field label="Email address"><input type="email" value={f.email} onChange={(e) => set('email')(e.target.value)} required /></Field>
+            <Field label="Phone number"><input type="tel" placeholder="09XXXXXXXX" pattern="[0-9+ ()\-]{7,}" title="Enter a valid phone number" value={f.phone || ''} onChange={(e) => set('phone')(e.target.value)} required /></Field>
+          </div>
+          <Field label={editing ? 'New password' : 'Temporary password'} required={!editing} hint={editing ? 'Leave blank to keep the current password.' : 'Share this with the user; they can use it to sign in.'}>
+            <input type="text" minLength={4} value={f.password || ''} onChange={(e) => set('password')(e.target.value)} required={!editing} />
+          </Field>
+          {needsDept && <Field label="Department"><Select value={f.dept || ''} onChange={set('dept')} options={deptNames} /></Field>}
+          {f.role === 'trainer' && (
+            <div className="grid2">
+              <Field label="Sex"><Select value={f.sex || ''} onChange={set('sex')} options={['Male', 'Female']} /></Field>
+              <Field label="Employment status"><Select value={f.employment || ''} onChange={set('employment')} options={['Fulltime', 'Part-time']} /></Field>
+            </div>
+          )}
+          {f.role === 'trainer' && (
+            <Field label="Programs taught" hint="The trainer appears in student evaluations only for these programs.">
+              <div className="checks">
+                {programs.map((p) => (
+                  <label key={p.id} className="check">
+                    <input type="checkbox" checked={(f.programs || []).includes(p.id)} onChange={(e) => set('programs')(e.target.checked ? [...(f.programs || []), p.id] : (f.programs || []).filter((x) => x !== p.id))} />
+                    {p.name}
+                  </label>
+                ))}
+              </div>
+            </Field>
+          )}
+          {err && <p className="error">{err}</p>}
+        </div>
+        <div className="modal-foot">
+          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn primary">{editing ? 'Save changes' : 'Register user'}</button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+function AccessForm({ initial, onSave, onClose }) {
+  const { programs, deptNames } = useStore()
+  const [f, setF] = useState(initial ?? { program: '', dept: '', username: '', password: '' })
+  const [err, setErr] = useState('')
+  const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }))
+  return (
+    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form className="modal" onSubmit={(e) => { e.preventDefault(); const r = onSave(f); if (r) setErr(r); else onClose() }}>
+        <div className="modal-head"><h2>{initial ? 'Edit student login' : 'New student login'}</h2><button type="button" className="x" aria-label="Close" onClick={onClose}>×</button></div>
+        <div className="modal-body">
+          <div className="grid2">
+            <Field label="Program"><Select value={f.program} onChange={set('program')} options={programs.map((p) => [p.id, p.name])} /></Field>
+            <Field label="Department"><Select value={f.dept} onChange={set('dept')} options={deptNames} /></Field>
+          </div>
+          <Field label="Username"><input value={f.username} onChange={(e) => set('username')(e.target.value)} required /></Field>
+          <Field label="Password" hint="Shared with all students of this program and department."><input value={f.password} minLength={4} onChange={(e) => set('password')(e.target.value)} required /></Field>
+          {err && <p className="error">{err}</p>}
+        </div>
+        <div className="modal-foot"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn primary">{initial ? 'Save changes' : 'Create login'}</button></div>
+      </form>
+    </div>
+  )
+}
+
+function ProgramsPage() {
+  const store = useStore()
+  const { programs, access, users, units, criteria, deptNames, addProgram, updateProgram, deleteProgram, addAccess, updateAccess, setAccessOpen, deleteAccess, generateAccess, programName } = store
+  const [name, setName] = useState('')
+  const [label, setLabel] = useState('Course')
+  const [start, setStart] = useState('')
+  const [err, setErr] = useState('')
+  const [editId, setEditId] = useState('')
+  const [edit, setEdit] = useState({ name: '', unitLabel: '' })
+  const [msg, setMsg] = useState('')
+  const [modal, setModal] = useState(null)
+  const [show, setShow] = useState(false)
+  const [q, setQ] = useState('')
+  const [pg, setPg] = useState('')
+  const [dp, setDp] = useState('')
+  const [st, setSt] = useState('')
+  const rows = access.filter((a) => (!pg || a.program === pg) && (!dp || a.dept === dp) && (!st || (st === 'open') === a.enabled) && hit(q, a.username, a.dept, programName(a.program)))
+  const startOptions = [['', 'Blank – write the criteria from scratch'], ...TEMPLATES.map((t) => [t.id, `Template: ${t.name}`]), ...programs.map((p) => ['copy:' + p.id, `Copy criteria from ${p.name}`])]
+  const missing = programs.length * deptNames.length - access.length
+
+  return (
+    <>
+      <div className="kpis">
+        <Kpi icon="list" label="Programs" value={programs.length} />
+        <Kpi icon="building" label="Departments" value={deptNames.length} accent="violet" />
+        <Kpi icon="shield" label="Student logins" value={access.length} accent="green" />
+        <Kpi icon="clock" label="Closed logins" value={access.filter((a) => !a.enabled).length} accent="amber" />
+      </div>
+      <Panel title="Programs" sub="Degree, Masters, TVET and any other program you offer. Each program has its own criteria and courses.">
+        {programs.map((p) => (
+          <div key={p.id} className="prog-row">
+            {editId === p.id ? (
+              <form className="inline-form wide" onSubmit={(e) => { e.preventDefault(); const r = updateProgram(p.id, edit); setMsg(r); if (!r) setEditId('') }}>
+                <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} required />
+                <input value={edit.unitLabel} onChange={(e) => setEdit({ ...edit, unitLabel: e.target.value })} placeholder="Unit label" required />
+                <button className="btn primary">Save</button><button type="button" className="btn" onClick={() => setEditId('')}>Cancel</button>
+              </form>
+            ) : (
+              <>
+                <div className="prog-main"><b>{p.name}</b>
+                  <small>{users.filter((u) => (u.programs || []).includes(p.id)).length} trainers · {units.filter((u) => u.program === p.id).length} {p.unitLabel.toLowerCase()}s · {criteria.filter((c) => c.program === p.id).length} criteria</small></div>
+                <button className="link" onClick={() => { setMsg(''); setEditId(p.id); setEdit({ name: p.name, unitLabel: p.unitLabel }) }}>Rename</button>
+                <button className="link red" onClick={() => confirm(`Delete the ${p.name} program, its criteria and student logins?`) && setMsg(deleteProgram(p.id))}>Delete</button>
+              </>
+            )}
+          </div>
+        ))}
+        {msg && <p className="error">{msg}</p>}
+        <h4 className="sub-h">Add a program</h4>
+        <form onSubmit={(e) => { e.preventDefault(); const r = addProgram({ name, unitLabel: label, start }); setErr(r); if (!r) { setName(''); setStart('') } }}>
+          <div className="grid3">
+            <Field label="Program name"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Diploma" required /></Field>
+            <Field label="What are its subjects called?"><input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Course" required /></Field>
+            <Field label="Assessment criteria" required={false}><select value={start} onChange={(e) => setStart(e.target.value)}>{startOptions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+          </div>
+          {err && <p className="error">{err}</p>}
+          <button className="btn primary">Add program</button>
+        </form>
+      </Panel>
+      <Panel title="Student logins" sub="One shared login per program and department. A student can only evaluate trainers of the program and department their login belongs to." flush right={
+        <div className="row-actions">
+          {missing > 0 && <button className="btn" onClick={() => setMsg(`${generateAccess()} login(s) generated.`)}>Generate missing ({missing})</button>}
+          <button className="btn primary" onClick={() => setModal('new')}>+ New login</button>
+        </div>
+      }>
+        <div className="toolbar pad">
+          <Search value={q} onChange={setQ} placeholder="Search username, program or department…" />
+          <Pick value={pg} onChange={setPg} all="All programs" options={programs.map((p) => [p.id, p.name])} />
+          <Pick value={dp} onChange={setDp} all="All departments" options={deptNames} />
+          <Pick value={st} onChange={setSt} all="Any status" options={[['open', 'Open'], ['closed', 'Closed']]} />
+          <ClearBtn active={q || pg || dp || st} onClick={() => { setQ(''); setPg(''); setDp(''); setSt('') }} />
+          <span className="spacer" />
+          <button className="link" onClick={() => setShow(!show)}>{show ? 'Hide passwords' : 'Show passwords'}</button>
+        </div>
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>Program</th><th>Department</th><th>Username</th><th>Password</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            {rows.map((a) => (
+              <tr key={a.id} className={a.enabled ? '' : 'dim'}>
+                <td><b>{programName(a.program)}</b></td><td>{a.dept}</td>
+                <td><code>{a.username}</code></td><td><code>{show ? a.password : '••••••••'}</code></td>
+                <td><span className={'badge ' + (a.enabled ? 'approved' : 'rejected')}>{a.enabled ? 'open' : 'closed'}</span></td>
+                <td className="actions">
+                  <button className="link" onClick={() => setModal(a)}>Edit</button>
+                  <button className="link" onClick={() => setAccessOpen(a.id, !a.enabled)}>{a.enabled ? 'Close' : 'Open'}</button>
+                  <button className="link red" onClick={() => confirm('Delete this student login?') && deleteAccess(a.id)}>Delete</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+        {!rows.length && <Empty icon="shield" text="No student logins match." />}
+      </Panel>
+      {modal && <AccessForm key={modal === 'new' ? 'new' : modal.id} initial={modal === 'new' ? null : modal} onClose={() => setModal(null)} onSave={(d) => (modal === 'new' ? addAccess(d) : updateAccess(modal.id, d))} />}
+    </>
+  )
+}
+
+function CriteriaRow({ c, i, n }) {
+  const { updateCriterion, deleteCriterion, moveCriterion } = useStore()
+  const [edit, setEdit] = useState(false)
+  const [text, setText] = useState(c.text)
+  const [group, setGroup] = useState(c.group)
+  const [err, setErr] = useState('')
+  if (edit) {
+    return (
+      <div className="crit editing">
+        <input className="crit-g" placeholder="Group (optional)" value={group} onChange={(e) => setGroup(e.target.value)} />
+        <input value={text} onChange={(e) => setText(e.target.value)} />
+        <button className="btn primary" onClick={() => { const r = updateCriterion(c.id, { text, group }); setErr(r); if (!r) setEdit(false) }}>Save</button>
+        <button className="btn" onClick={() => { setEdit(false); setText(c.text); setGroup(c.group); setErr('') }}>Cancel</button>
+        {err && <span className="error">{err}</span>}
+      </div>
+    )
+  }
+  return (
+    <div className="crit">
+      <span className="q-no">{i + 1}</span>
+      <span className="crit-text">{c.text}</span>
+      <span className="crit-actions">
+        <button className="link" disabled={i === 0} onClick={() => moveCriterion(c.id, -1)} aria-label="Move up">↑</button>
+        <button className="link" disabled={i === n - 1} onClick={() => moveCriterion(c.id, 1)} aria-label="Move down">↓</button>
+        <button className="link" onClick={() => setEdit(true)}>Edit</button>
+        <button className="link red" onClick={() => confirm('Remove this criterion?') && deleteCriterion(c.id)}>Remove</button>
+      </span>
+    </div>
+  )
+}
+
+function CriteriaPage() {
+  const { programs, criteria, criteriaOf, addCriterion, clearCriteria, applyTemplate, copyCriteria } = useStore()
+  const [pid, setPid] = useState(programs[0]?.id || '')
+  const [type, setType] = useState('student')
+  const [q, setQ] = useState('')
+  const [text, setText] = useState('')
+  const [group, setGroup] = useState('')
+  const [msg, setMsg] = useState('')
+  const [tpl, setTpl] = useState('')
+  const [from, setFrom] = useState('')
+  const [scope, setScope] = useState('this')
+  const prog = programs.find((p) => p.id === pid) ?? programs[0]
+  if (!prog) return <Panel><Empty icon="list" text="Add a program first (Programs & logins)." /></Panel>
+  const list = criteriaOf(prog.id, type)
+  const visible = list.filter((c) => hit(q, c.text, c.group))
+  const groups = [...new Set(list.map((c) => c.group).filter(Boolean))]
+  const typeLabel = CRITERIA_TYPES.find(([k]) => k === type)[1]
+  const count = (pr, t) => criteria.filter((c) => c.program === pr && c.type === t).length
+  const scopeType = scope === 'this' ? type : ''
+
+  return (
+    <>
+      <div className="tabs-row">
+        {programs.map((p) => <button key={p.id} className={'ptab' + (p.id === prog.id ? ' on' : '')} onClick={() => { setPid(p.id); setMsg('') }}>{p.name}</button>)}
+      </div>
+      <Panel title={`${prog.name} · assessment criteria`} sub="Every statement is rated 1–5. Changes apply to new evaluations; past results keep their recorded ratings.">
+        <div className="tabs">
+          {CRITERIA_TYPES.map(([k, l]) => <button key={k} className={type === k ? 'on' : ''} onClick={() => { setType(k); setMsg('') }}>{l}<em>{count(prog.id, k)}</em></button>)}
+        </div>
+        <div className="crit-tools">
+          <div>
+            <label className="tool-l">Start from a template</label>
+            <div className="inline-form">
+              <select value={tpl} onChange={(e) => setTpl(e.target.value)}><option value="">Choose template…</option>{TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+              <button className="btn" disabled={!tpl} onClick={() => setMsg(applyTemplate(tpl, prog.id, scopeType))}>Load</button>
+            </div>
+          </div>
+          <div>
+            <label className="tool-l">Copy from another program</label>
+            <div className="inline-form">
+              <select value={from} onChange={(e) => setFrom(e.target.value)}><option value="">Choose program…</option>{programs.filter((p) => p.id !== prog.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+              <button className="btn" disabled={!from} onClick={() => setMsg(copyCriteria(from, prog.id, scopeType))}>Copy</button>
+            </div>
+          </div>
+          <div>
+            <label className="tool-l">Apply to</label>
+            <select value={scope} onChange={(e) => setScope(e.target.value)}><option value="this">{typeLabel} only</option><option value="all">All three checklists</option></select>
+          </div>
+        </div>
+        {msg && <p className="error">{msg}</p>}
+        <div className="toolbar">
+          <Search value={q} onChange={setQ} placeholder={`Search ${typeLabel.toLowerCase()} criteria…`} />
+          <span className="spacer" />
+          <span className="muted">{visible.length} of {list.length} shown</span>
+          {list.length > 0 && <button className="btn danger" onClick={() => confirm(`Remove all ${list.length} ${typeLabel.toLowerCase()} criteria from ${prog.name}?`) && clearCriteria(prog.id, type)}>Clear list</button>}
+        </div>
+        {!list.length && <Empty icon="list" text="No criteria yet. Load a template, copy from another program, or add your own below." />}
+        {groupItems(visible).map(({ g, items }) => (
+          <div key={g || 'x'}>
+            {g && <h4 className="qgroup-title">{g}</h4>}
+            {items.map((c) => <CriteriaRow key={c.id + c.text} c={c} i={list.indexOf(c)} n={list.length} />)}
+          </div>
+        ))}
+        {list.length > 0 && !visible.length && <Empty icon="list" text="No criteria match your search." />}
+        <h4 className="sub-h">Add a criterion</h4>
+        <form className="crit-add" onSubmit={(e) => { e.preventDefault(); const r = addCriterion({ program: prog.id, type, group, text }); setMsg(r); if (!r) setText('') }}>
+          {type === 'self' && (
+            <>
+              <input list="crit-groups" placeholder="Group, e.g. Assessment (optional)" value={group} onChange={(e) => setGroup(e.target.value)} />
+              <datalist id="crit-groups">{groups.map((g) => <option key={g} value={g} />)}</datalist>
+            </>
+          )}
+          <input placeholder={`New ${typeLabel.toLowerCase()} statement…`} value={text} onChange={(e) => setText(e.target.value)} required />
+          <button className="btn primary">Add</button>
+        </form>
+      </Panel>
+    </>
+  )
+}
+
+function UserManagement() {
+  const { users, user: me, addUser, updateUser, setActive, deleteUser, deptNames, programName } = useStore()
+  const [q, setQ] = useState('')
+  const [role, setRole] = useState('')
+  const [dp, setDp] = useState('')
+  const [st, setSt] = useState('')
+  const [modal, setModal] = useState(null) // null | 'new' | user
+  const [msg, setMsg] = useState('')
+  const list = users.filter((u) =>
+    (!role || u.role === role) && (!dp || u.dept === dp) &&
+    (!st || (st === 'active') === u.active) &&
+    hit(q, u.name, u.email, u.phone || '', u.dept || '', ROLE_LABEL[u.role]))
+  const count = (r) => users.filter((u) => u.role === r).length
+  const act = (res) => setMsg(res || '')
+
+  return (
+    <>
+      <div className="kpis">
+        <Kpi icon="users" label="Total users" value={users.length} />
+        <Kpi icon="user" label="Trainers" value={count('trainer')} accent="violet" />
+        <Kpi icon="shield" label="Department heads" value={count('head')} accent="green" />
+        <Kpi icon="clock" label="Deactivated" value={users.filter((u) => !u.active).length} accent="amber" />
+      </div>
+      <div className="notice"><Icon name="shield" size={18} /> Only administrators can register staff. Students use shared logins per program and department (see Programs & logins) and submit feedback anonymously.</div>
+      <Panel title="Users" sub={`${list.length} of ${users.length} shown`} flush right={
+        <button className="btn primary" onClick={() => { setMsg(''); setModal('new') }}>+ Register user</button>
+      }>
+        <div className="toolbar pad">
+          <Search value={q} onChange={setQ} placeholder="Search name, phone, email, department…" />
+          <Pick value={role} onChange={setRole} all="All roles" options={STAFF_ROLES} />
+          <Pick value={dp} onChange={setDp} all="All departments" options={deptNames} />
+          <Pick value={st} onChange={setSt} all="Any status" options={[['active', 'Active'], ['inactive', 'Inactive']]} />
+          <ClearBtn active={q || role || dp || st} onClick={() => { setQ(''); setRole(''); setDp(''); setSt('') }} />
+        </div>
+        {msg && <p className="error pad">{msg}</p>}
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>User</th><th>Phone</th><th>Role</th><th>Department</th><th>Programs</th><th>Registered</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            {list.map((u) => (
+              <tr key={u.id} className={u.active ? '' : 'dim'}>
+                <td><div className="person"><Avatar name={u.name} /><span><b>{u.name}</b><small>{u.email}</small></span></div></td>
+                <td>{u.phone || '—'}</td>
+                <td><span className={'role-tag ' + u.role}>{ROLE_LABEL[u.role]}</span></td>
+                <td>{u.dept || 'All'}</td>
+                <td>{u.role === 'trainer' ? (u.programs || []).map((id) => programName(id)).join(', ') || '—' : '—'}</td>
+                <td>{u.createdAt}</td>
+                <td><span className={'badge ' + (u.active ? 'approved' : 'rejected')}>{u.active ? 'active' : 'inactive'}</span></td>
+                <td className="actions">
+                  <button className="link" onClick={() => { setMsg(''); setModal(u) }}>Edit</button>
+                  {u.id !== me.id && <button className="link" onClick={() => act(setActive(u.id, !u.active))}>{u.active ? 'Deactivate' : 'Activate'}</button>}
+                  {u.id !== me.id && <button className="link red" onClick={() => confirm(`Delete ${u.name}? This cannot be undone.`) && act(deleteUser(u.id))}>Delete</button>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+        {!list.length && <Empty icon="users" text="No users match your search." />}
+      </Panel>
+      {modal && (
+        <UserForm
+          key={modal === 'new' ? 'new' : modal.id}
+          initial={modal === 'new' ? null : modal}
+          onClose={() => setModal(null)}
+          onSave={(data) => (modal === 'new' ? addUser(data) : updateUser(modal.id, data))}
+        />
+      )}
+    </>
+  )
+}
+
+function Submissions() {
+  const { studentEvals, selfEvals, reset, trainerName, unitTitle, userOf, deptNames, programs, programName } = useStore()
+  const [q, setQ] = useState('')
+  const [dp, setDp] = useState('')
+  const [year, setYear] = useState('')
+  const [sem, setSem] = useState('')
+  const [st, setSt] = useState('')
+  const [pg, setPg] = useState('')
+  const base = (e) => {
+    const t = userOf(e.trainerId)
+    return (!dp || t?.dept === dp) && (!pg || e.program === pg) && (!year || e.year === year) && (!sem || e.semester === sem) &&
+      hit(q, trainerName(e.trainerId), t?.phone || '', t?.dept || '', programName(e.program), unitTitle(e.unitId), e.section || '')
+  }
+  const sv = studentEvals.filter(base)
+  const se = selfEvals.filter((e) => base(e) && (!st || e.status === st))
+  return (
+    <>
+      <div className="toolbar">
+        <Search value={q} onChange={setQ} placeholder="Search trainer, phone, unit, section…" />
+        <Pick value={dp} onChange={setDp} all="All departments" options={deptNames} />
+        <Pick value={pg} onChange={setPg} all="All programs" options={programs.map((x) => [x.id, x.name])} />
+        <Period year={year} setYear={setYear} sem={sem} setSem={setSem} />
+        <Pick value={st} onChange={setSt} all="Any self-eval status" options={['pending', 'approved', 'rejected']} />
+        <ClearBtn active={q || dp || pg || year || sem || st} onClick={() => { setQ(''); setDp(''); setPg(''); setYear(''); setSem(''); setSt('') }} />
+      </div>
+      <Panel title="Student evaluations" sub={`${sv.length} of ${studentEvals.length} records`} flush>
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>Date</th><th>Trainer</th><th>Program</th><th>Unit</th><th>Dept</th><th>Section</th><th>Level</th><th>Period</th><th>Score</th></tr></thead>
+          <tbody>{sv.map((e) => (
+            <tr key={e.id}><td>{e.date}</td><td><b>{trainerName(e.trainerId)}</b></td><td>{programName(e.program)}</td><td>{unitTitle(e.unitId)}</td><td>{userOf(e.trainerId)?.dept}</td><td>{e.section}</td><td>{e.level}</td><td>{e.year} · {e.semester}</td><td><Score v={avg(e.ratings)} /></td></tr>
+          ))}</tbody>
+        </table></div>
+      </Panel>
+      <Panel title="Trainer self-evaluations" sub={`${se.length} of ${selfEvals.length} records`} flush>
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>Date</th><th>Trainer</th><th>Program</th><th>Unit</th><th>Period</th><th>Score</th><th>Status</th></tr></thead>
+          <tbody>{se.map((e) => (
+            <tr key={e.id}><td>{e.date}</td><td><b>{trainerName(e.trainerId)}</b></td><td>{programName(e.program)}</td><td>{unitTitle(e.unitId)}</td><td>{e.year} · {e.semester}</td><td><Score v={avg(e.ratings)} /></td><td><Badge status={e.status} /></td></tr>
+          ))}</tbody>
+        </table></div>
+      </Panel>
+      <button className="btn danger" onClick={() => confirm('Reset all demo data?') && reset()}>Reset demo data</button>
+    </>
+  )
+}
+
+/* ---------- shell ---------- */
+
+const NAV = {
+  admin: [['dash', 'Dashboard', 'dashboard', 'Institution-wide trainer performance'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers by trainee feedback'], ['depts', 'Departments', 'building', 'Register departments, fields of profession and units of competency'], ['programs', 'Programs & logins', 'shield', 'Degree, Masters, TVET and the student login for each department'], ['criteria', 'Assessment criteria', 'check', 'Prepare the checklists used in every program'], ['users', 'User management', 'users', 'Register and manage trainers, department heads and administrators'], ['subs', 'All submissions', 'list', 'Every evaluation on record']],
+  head: [['approve', 'Approvals', 'check', 'Review trainer self-evaluations'], ['deptEval', 'Evaluate trainers', 'edit', 'Give your department’s evaluation of each trainer'], ['dash', 'Department dashboard', 'dashboard', 'Performance of your department’s trainers'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers in your department']],
+  student: [['eval', 'Evaluate a trainer', 'edit', 'Share anonymous feedback on your trainer']],
+  trainer: [['self', 'Self evaluation', 'edit', 'Assess your own training delivery'], ['mine', 'My submissions', 'list', 'Track approval status'], ['results', 'My results', 'chart', 'What trainees say about your training']],
+}
+
+function Shell({ page, go }) {
+  const { user, logout } = useStore()
+  const nav = NAV[user.role]
+  const cur = nav.find((n) => n[0] === page)
+  const views = {
+    dash: <Dashboard dept={user.role === 'head' ? user.dept : ''} />,
+    top: <TopTen dept={user.role === 'head' ? user.dept : ''} />,
+    depts: <Departments />, programs: <ProgramsPage />, criteria: <CriteriaPage />, users: <UserManagement />, deptEval: <DeptEvalPage />, eval: <StudentForm />, subs: <Submissions />, approve: <Approvals />, self: <SelfEvalForm />,
+    mine: <MySelfEvals />, results: <MyResults />,
+  }
+  return (
+    <div className="shell">
+      <aside>
+        <div className="logo"><Icon name="shield" size={22} /> TrainerEval</div>
+        <nav>
+          {nav.map(([k, l, ic]) => <button key={k} className={page === k ? 'on' : ''} onClick={() => go(k)}><Icon name={ic} /> {l}</button>)}
+        </nav>
+        <div className="me">
+          <Avatar name={user.name} size={36} />
+          <span><b>{user.name}</b><small>{ROLE_LABEL[user.role]}</small></span>
+          <button title="Sign out" aria-label="Sign out" onClick={logout}><Icon name="logout" /></button>
+        </div>
+      </aside>
+      <div className="main">
+        <header>
+          <div><h1>{cur[1]}</h1><p>{cur[3]}</p></div>
+          <span className="role-pill">{user.programName ? user.programName + ' ' : ''}{ROLE_LABEL[user.role]}{user.dept ? ` · ${user.dept}` : ''}</span>
+        </header>
+        <main>{views[page]}</main>
+      </div>
+    </div>
+  )
+}
+
+// Each portal page has its own URL, e.g. /login, /dashboard, /users.
+const PATHS = {
+  dash: '/dashboard', top: '/top-10', depts: '/departments', programs: '/programs', criteria: '/criteria', users: '/users', subs: '/submissions',
+  approve: '/approvals', deptEval: '/evaluate-trainers', self: '/self-evaluation', mine: '/my-submissions',
+  results: '/my-results', eval: '/evaluate-trainer',
+}
+const cleanPath = () => location.pathname.replace(/\/+$/, '') || '/'
+
+function useRoute() {
+  const [path, setPath] = useState(cleanPath)
+  useEffect(() => {
+    const onPop = () => setPath(cleanPath())
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+  const go = (to, replace = false) => {
+    if (to === cleanPath()) return
+    history[replace ? 'replaceState' : 'pushState'](null, '', to)
+    setPath(to)
+  }
+  return [path, go]
+}
+
+function Gate() {
+  const { user } = useStore()
+  const [path, go] = useRoute()
+  const nav = user ? NAV[user.role] : null
+  const page = nav?.find(([k]) => PATHS[k] === path)
+  // Signed out -> /login. Signed in -> a page this role may open, else its first page.
+  const target = !user ? '/login' : page ? null : PATHS[nav[0][0]]
+  useEffect(() => { if (target && target !== path) go(target, true) })
+  if (!user) return <Login />
+  if (!page) return null
+  return <Shell key={user.id} page={page[0]} go={(k) => go(PATHS[k])} />
+}
+
+export default function App() {
+  return <StoreProvider><Gate /></StoreProvider>
+}
