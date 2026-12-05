@@ -84,7 +84,7 @@ const Icon = ({ name, size = 18 }) => (
 
 /* ---------- shared widgets ---------- */
 
-const initials = (n) => n.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
+const initials = (n) => n.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).map((w) => w.match(/[\p{L}\p{N}]/u)[0]).slice(0, 2).join('').toUpperCase()
 const hue = (n) => [...n].reduce((a, c) => a + c.charCodeAt(0), 0) % 360
 const Avatar = ({ name, size = 36 }) => (
   <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.38, background: `hsl(${hue(name)} 55% 92%)`, color: `hsl(${hue(name)} 55% 28%)` }}>{initials(name)}</span>
@@ -1044,7 +1044,7 @@ function ProgramsPage() {
             ) : (
               <>
                 <div className="prog-main"><b>{p.name}</b>
-                  <small>{users.filter((u) => (u.programs || []).includes(p.id)).length} trainers · {units.filter((u) => u.program === p.id).length} {p.unitLabel.toLowerCase()}s · {criteria.filter((c) => c.program === p.id).length} criteria</small></div>
+                  <small>{users.filter((u) => (u.programs || []).includes(p.id)).length} trainers · {units.filter((u) => u.program === p.id).length} units / courses · {criteria.filter((c) => c.program === p.id).length} criteria</small></div>
                 <button className="link" onClick={() => { setMsg(''); setEditId(p.id); setEdit({ name: p.name, unitLabel: p.unitLabel }) }}>Rename</button>
                 <button className="link red" onClick={() => confirm(`Delete the ${p.name} program, its criteria and student logins?`) && setMsg(deleteProgram(p.id))}>Delete</button>
               </>
