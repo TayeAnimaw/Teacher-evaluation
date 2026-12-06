@@ -63,7 +63,6 @@ function DigitalSig({ date }) {
       <svg viewBox="0 0 150 52" width="150" height="52" aria-hidden="true">
         {SIGNATURE.map((d, i) => <path key={i} d={d} fill="none" stroke="#1e3a8a" strokeWidth={i === 2 ? 1.4 : 2.2} strokeLinecap="round" strokeLinejoin="round" />)}
       </svg>
-      <small>Digitally signed · {date}</small>
     </div>
   )
 }
