@@ -756,3 +756,7 @@ main > * { animation: pageIn .45s ease both; }
 .login-brand img { width: 64px; height: 64px; border-radius: 50%; animation: artBob 4s ease-in-out infinite; }
 .login-brand span { font-size: 20px; font-weight: 800; color: var(--navy); display: flex; flex-direction: column; line-height: 1.2; }
 .login-brand small { font-size: 13px; font-weight: 500; color: var(--mu); margin-top: 2px; }
+
+/* sign-in form sits directly on the page, no card */
+.login-card { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; max-width: 420px; }
+.login-brand { border-bottom: 0; padding-bottom: 0; margin-bottom: 34px; }
