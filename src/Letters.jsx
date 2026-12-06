@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useStore } from './store'
+import { usePaged, Pager } from './Pager'
 import { SEMESTERS, YEARS, avg, gradeLabel } from './data'
 
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0)
@@ -83,6 +84,7 @@ export default function LettersPage({ own = false }) {
     `${t.name} ${t.phone || ''} ${t.dept}`.toLowerCase().includes(q.trim().toLowerCase()))
   const rows = list.map((t) => ({ t, s: letterScores(t.id, store, year, semester) }))
   const [preview, setPreview] = useState(false)
+  const lp = usePaged(rows, 10)
   const shown = pick === 'all' ? rows : rows.filter((r) => r.t.id === pick)
   const sheets = shown.map(({ t, s }) => <LetterSheet key={t.id} trainer={t} scores={s} year={year} semester={semester} head={store.users.find((u) => u.role === 'head' && u.active && u.dept === t.dept) || { name: 'Department Head' }} date={date} dept={dept || t.dept} />)
   return (
@@ -98,7 +100,7 @@ export default function LettersPage({ own = false }) {
         <div className="table-wrap"><table className="table">
           <thead><tr><th>Trainer</th><th>Department</th><th>Student</th><th>Department</th><th>Letter score</th><th>{own ? 'Result letter' : 'Letter'}</th></tr></thead>
           <tbody>
-            {rows.map(({ t, s }) => (
+            {lp.rows.map(({ t, s }) => (
               <tr key={t.id}>
                 <td>{t.name}</td><td>{t.dept}</td><td>{f2(s.student)}</td><td>{f2(s.dept)}</td><td><b>{f2(s.total)}</b></td>
                 <td>
@@ -110,6 +112,7 @@ export default function LettersPage({ own = false }) {
             {!rows.length && <tr><td colSpan="6">No trainers match.</td></tr>}
           </tbody>
         </table></div>
+        <Pager pager={lp.pager} />
         <p className="hint no-print">“Download PDF” opens the print dialog — choose “Save as PDF” as the destination.</p>
       </div>
       {pick && preview && (

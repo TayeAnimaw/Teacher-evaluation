@@ -835,3 +835,43 @@ main > * { animation: pageIn .45s ease both; }
 .rv-filters { gap: 6px; padding: 10px 12px; } .rv-filters select { padding: 7px 10px; font-size: 13.5px; }
 @media (max-width: 900px) { .rv-side { grid-template-columns: 1fr 1fr 1fr; } .rv-filters { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); align-items: end; } .rv-filters .link { grid-column: 1 / -1; justify-self: end; } .rv-total { grid-column: 1 / -1; } .rv-side .profile-card { grid-column: 1 / -1; } }
 @media (max-width: 560px) { .rv-side { grid-template-columns: 1fr; } .rv-filters { grid-template-columns: 1fr; } }
+
+/* pagination */
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid var(--bd); background: #fafcff; font-size: 13px; color: var(--mu); border-radius: 0 0 14px 14px; }
+.pager b { color: var(--tx); }
+.pager-nav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.pg { min-width: 34px; height: 34px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--bd); background: #fff; color: var(--tx); font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.pg:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); }
+.pg.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.pg:disabled { opacity: .4; cursor: not-allowed; }
+.pg-gap { padding: 0 4px; color: var(--mu); }
+.pager-size { display: flex; align-items: center; gap: 8px; } .pager-size select { padding: 5px 8px; font-size: 13px; }
+.pager.standalone { border: 1px solid var(--bd); border-radius: 12px; margin-bottom: 14px; }
+@media (max-width: 560px) { .pager { justify-content: center; text-align: center; } }
+@media print { .pager { display: none; } }
+
+/* trainer details: filters sit at the top right of the results */
+.rv-filters.top-right { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 10px 12px; background: none; border: 0; padding: 0; margin-bottom: 12px; }
+.rv-filters.top-right label { display: grid; gap: 3px; min-width: 170px; }
+.rv-filters.top-right .link { align-self: center; }
+.rv-side .rv-total { order: 1; } .rv-side .profile-card { order: 2; }
+@media (max-width: 900px) { .rv-filters.top-right { grid-column: auto; display: grid; grid-template-columns: repeat(3, 1fr); justify-content: stretch; } .rv-filters.top-right .link { grid-column: 1 / -1; justify-self: end; } .rv-filters.top-right label { min-width: 0; } }
+@media (max-width: 560px) { .rv-filters.top-right { grid-template-columns: 1fr; } }
+.table.subs td:nth-child(3) { white-space: nowrap; }
+@media (max-width: 900px) { .rv-split { display: flex; flex-direction: column; gap: 14px; } .rv-main { display: contents; } .rv-main > .rv-filters { order: -2; } .rv-side { order: -1; display: grid; } }
+@media (max-width: 900px) { .rv-split > *, .rv-main > * { width: 100%; min-width: 0; } .rv-side { grid-template-columns: 1fr; } .rv-filters.top-right select { width: 100%; } }
+
+/* overall total above the score cards (left), filters at the top right */
+.rv-top { display: flex; gap: 14px 18px; align-items: stretch; justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
+.rv-top .rv-total { flex: 1 1 380px; order: 0; grid-template-columns: auto 1fr; grid-template-areas: "s m" "s p" ; align-items: center; gap: 4px 22px; padding: 14px 20px; }
+.rv-top .rv-total > small { grid-column: 1 / -1; }
+.rv-top .rv-total .rv-total-v { grid-row: span 2; font-size: 40px; }
+.rv-top .rv-total .rv-total-g { grid-column: 2; }
+.rv-top .rv-total .meter { grid-column: 2; }
+.rv-top .rv-total p { grid-column: 1 / -1; }
+.rv-top .rv-total .rv-progs { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; } .rv-top .rv-total .rv-progs button { flex: 1 1 120px; }
+.rv-top .rv-filters.top-right { flex: 0 1 auto; align-self: flex-end; margin: 0; }
+.rv-side .rv-filters { display: none; }
+@media (max-width: 900px) { .rv-main > .rv-filters { order: unset; } .rv-main > .rv-top { order: -2; } .rv-top .rv-total { flex-basis: 100%; } .rv-top .rv-filters.top-right { flex-basis: 100%; } }
+.rv-top .rv-total { padding: 12px 18px; } .rv-top .rv-total .rv-progs button { padding: 4px 10px; font-size: 12.5px; flex: 0 1 auto; gap: 10px; } .rv-top .rv-total .rv-progs { margin-top: 0; }
+.rv-top .rv-filters.top-right { align-self: flex-start; }

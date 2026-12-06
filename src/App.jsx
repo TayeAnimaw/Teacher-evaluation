@@ -1,5 +1,6 @@
 import { PageBanner } from './Art'
 import PoweredBy from './PoweredBy'
+import { usePaged, Pager } from './Pager'
 import { Fragment, createContext, useContext, useEffect, useState } from 'react'
 import { StoreProvider, useStore } from './store'
 import LettersPage from './Letters'
@@ -431,8 +432,8 @@ function SubmissionList({ kind, items, title, sub }) {
   const { user, programName, unitTitle, updateEvaluation, review, deleteEvaluation } = useStore()
   const [open, setOpen] = useState('')
   const [edit, setEdit] = useState(null)
-  const [lim, setLim] = useState(25)
-  const rows = [...items].sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+  const all = [...items].sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+  const { rows, pager } = usePaged(all, 10)
   const decide = (e, status) => (kind === 'self' ? review(e.id, status, e.headNote || '') : updateEvaluation(kind, e.id, { status }))
   const reviewable = kind !== 'dept'
   return (
@@ -440,10 +441,10 @@ function SubmissionList({ kind, items, title, sub }) {
       <div className="table-wrap"><table className="table subs">
         <thead><tr><th>#</th><th>Date</th><th>Period</th><th>Program</th><th>Course</th><th>Score</th>{reviewable && <th>Status</th>}<th /></tr></thead>
         <tbody>
-          {rows.slice(0, lim).map((e, i) => (
+          {rows.map((e, i) => (
             <Fragment key={e.id}>
               <tr>
-                <td>{i + 1}</td><td>{e.date}</td><td>{e.year} · {e.semester}</td><td>{programName(e.program)}</td>
+                <td>{(pager.page - 1) * pager.size + i + 1}</td><td>{e.date}</td><td>{e.year} · {e.semester}</td><td>{programName(e.program)}</td>
                 <td>{e.unitId ? unitTitle(e.unitId) : '—'}{e.section ? ` · ${e.section}` : ''}</td><td><Score v={avg(e.ratings)} /></td>
                 {reviewable && <td><Badge status={e.status || 'approved'} /></td>}
                 <td className="actions">
@@ -463,10 +464,10 @@ function SubmissionList({ kind, items, title, sub }) {
               )}
             </Fragment>
           ))}
-          {!rows.length && <tr><td colSpan="8">None for the selected filters.</td></tr>}
+          {!all.length && <tr><td colSpan="8">None for the selected filters.</td></tr>}
         </tbody>
       </table></div>
-      {rows.length > lim && <div className="more-row"><button className="btn" onClick={() => setLim(lim + 25)}>Show more ({rows.length - lim} left)</button></div>}
+      <Pager pager={pager} />
       {edit && <EvalEditDialog key={edit.id} kind={kind} rec={edit} onClose={() => setEdit(null)} />}
     </Panel>
   )
@@ -508,6 +509,7 @@ function ResultsView({ trainer: user, manage = false, profile = null }) {
     g.n += 1; g.sum += avg(e.ratings); if (e.date > g.last) g.last = e.date
     return acc
   }, {})).map((g) => ({ ...g, v: g.sum / g.n }))
+  const sg = usePaged(studentGroups, 10), dg = usePaged(dep, 10), selfPg = usePaged(self, 10)
   const sources = [
     { key: 'student', title: 'Students', note: `${sc.student.n} approved${stuWaiting ? `, ${stuWaiting} awaiting approval` : ''}`, icon: 'users' },
     { key: 'dept', title: 'Department', note: `${sc.dept.n} evaluation${sc.dept.n === 1 ? '' : 's'}`, icon: 'shield' },
@@ -540,10 +542,11 @@ function ResultsView({ trainer: user, manage = false, profile = null }) {
             <Panel title="Student responses" sub="Many students can evaluate the same course and section; responses are grouped and anonymous." flush>
               <div className="table-wrap"><table className="table">
                 <thead><tr><th>Responses</th><th>Last given</th><th>Period</th><th>Program</th><th>Course</th><th>Average</th></tr></thead>
-                <tbody>{studentGroups.map((g) => (
+                <tbody>{sg.rows.map((g) => (
                   <tr key={g.key}><td>{g.n}</td><td>{g.last}</td><td>{g.year} · {g.semester}</td><td>{programName(g.program)}</td><td>{g.unitId ? unitTitle(g.unitId) : '—'}{g.section ? ` · ${g.section}` : ''}</td><td><Score v={g.v} /></td></tr>
                 ))}</tbody>
               </table></div>
+              <Pager pager={sg.pager} />
             </Panel>
           )}
           {!manage && <Panel title="Student comments" sub="Anonymous.">
@@ -561,8 +564,9 @@ function ResultsView({ trainer: user, manage = false, profile = null }) {
             <Panel title="Department evaluations" sub="Given by the department head." flush>
               <div className="table-wrap"><table className="table">
                 <thead><tr><th>Date</th><th>Period</th><th>Program</th><th>Score</th><th>Comment</th></tr></thead>
-                <tbody>{dep.map((e) => <tr key={e.id}><td>{e.date}</td><td>{e.year} · {e.semester}</td><td>{programName(e.program)}</td><td><Score v={avg(e.ratings)} /></td><td>{e.comment || '—'}</td></tr>)}</tbody>
+                <tbody>{dg.rows.map((e) => <tr key={e.id}><td>{e.date}</td><td>{e.year} · {e.semester}</td><td>{programName(e.program)}</td><td><Score v={avg(e.ratings)} /></td><td>{e.comment || '—'}</td></tr>)}</tbody>
               </table></div>
+              <Pager pager={dg.pager} />
             </Panel>
           )}
         </>
@@ -576,8 +580,9 @@ function ResultsView({ trainer: user, manage = false, profile = null }) {
             <Panel title="Self evaluations" sub="Only approved ones count towards the overall score." flush>
               <div className="table-wrap"><table className="table">
                 <thead><tr><th>Date</th><th>Period</th><th>Program</th><th>Course</th><th>Score</th><th>Status</th><th>Head's note</th></tr></thead>
-                <tbody>{self.map((e) => <tr key={e.id}><td>{e.date}</td><td>{e.year} · {e.semester}</td><td>{programName(e.program)}</td><td>{e.unitId ? unitTitle(e.unitId) : '—'}</td><td><Score v={avg(e.ratings)} /></td><td><Badge status={e.status} /></td><td>{e.headNote || '—'}</td></tr>)}</tbody>
+                <tbody>{selfPg.rows.map((e) => <tr key={e.id}><td>{e.date}</td><td>{e.year} · {e.semester}</td><td>{programName(e.program)}</td><td>{e.unitId ? unitTitle(e.unitId) : '—'}</td><td><Score v={avg(e.ratings)} /></td><td><Badge status={e.status} /></td><td>{e.headNote || '—'}</td></tr>)}</tbody>
               </table></div>
+              <Pager pager={selfPg.pager} />
             </Panel>
           )}
         </>
@@ -591,12 +596,9 @@ function ResultsView({ trainer: user, manage = false, profile = null }) {
       <div className="rv-split">
         <div className="rv-side">
           {profile}
-          <div className="rv-filters">
-            <label><small>Academic year</small><select value={year} onChange={(e) => setYear(e.target.value)}><option value="">All academic years</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</select></label>
-            <label><small>Semester</small><select value={sem} onChange={(e) => setSem(e.target.value)}><option value="">All semesters</option>{SEMESTERS.map((x) => <option key={x}>{x}</option>)}</select></label>
-            <label><small>Program</small><select value={pg} onChange={(e) => setPg(e.target.value)}><option value="">All programs</option>{mine.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-            {(pg || year || sem) && <button type="button" className="link" onClick={() => { setPg(''); setYear(''); setSem('') }}>Clear filters</button>}
-          </div>
+        </div>
+        <div className="rv-main">
+          <div className="rv-top">
           <div className="rv-total">
             <small>Overall total{pg ? ' · ' + programName(pg) : ''}</small>
             <div className="rv-total-v">{ov.overall ? ov.overall.toFixed(2) : '—'}<span> / 5</span></div>
@@ -609,8 +611,13 @@ function ResultsView({ trainer: user, manage = false, profile = null }) {
               </div>
             )}
           </div>
-        </div>
-        <div className="rv-main">
+          <div className="rv-filters top-right">
+            <label><small>Academic year</small><select value={year} onChange={(e) => setYear(e.target.value)}><option value="">All academic years</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</select></label>
+            <label><small>Semester</small><select value={sem} onChange={(e) => setSem(e.target.value)}><option value="">All semesters</option>{SEMESTERS.map((x) => <option key={x}>{x}</option>)}</select></label>
+            <label><small>Program</small><select value={pg} onChange={(e) => setPg(e.target.value)}><option value="">All programs</option>{mine.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+            {(pg || year || sem) && <button type="button" className="link" onClick={() => { setPg(''); setYear(''); setSem('') }}>Clear filters</button>}
+          </div>
+          </div>
           {kpiEl}
       {manage && (
         <button type="button" className="btn" onClick={() => setAvgOpen(!avgOpen)} aria-expanded={avgOpen}>
@@ -675,6 +682,7 @@ function TrainersPage() {
     .filter((t) => (!user.dept || t.dept === user.dept) && (!dept || t.dept === dept) && (!pg || (t.programs || []).includes(pg)) && (!emp || t.employment === emp) &&
       hit(q, t.name, t.phone || '', t.email, t.dept, t.employment || ''))
     .map((t) => ({ t, sc: trainerScores(t.id, store) }))
+  const { rows: pageRows, pager } = usePaged(rows, 10)
   const cur = open && trainers.find((t) => t.id === open)
   return (
     <>
@@ -689,7 +697,7 @@ function TrainersPage() {
         <div className="table-wrap"><table className="table">
           <thead><tr><th>Trainer</th><th>Department</th><th>Programs</th><th>Status</th><th>Students</th><th>Department</th><th>Self</th><th>Overall</th><th /></tr></thead>
           <tbody>
-            {rows.map(({ t, sc }) => (
+            {pageRows.map(({ t, sc }) => (
               <tr key={t.id} className="clickable" onClick={() => setOpen(t.id)}>
                 <td><div className="person"><Avatar name={t.name} size={32} /><span><b>{t.name}</b><small>{t.phone}</small></span></div></td>
                 <td>{t.dept}</td>
@@ -703,6 +711,7 @@ function TrainersPage() {
           </tbody>
         </table></div>
         {!rows.length && <Empty icon="users" text="No trainers match." />}
+        <Pager pager={pager} />
       </Panel>
       {cur && (
         <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && setOpen(null)}>
@@ -801,6 +810,7 @@ function Approvals() {
   const mineAll = selfEvals.filter((e) => trainers.find((t) => t.id === e.trainerId)?.dept === user.dept)
   const list = mineAll.filter((e) => (filter === 'all' || e.status === filter) && (!year || e.year === year) && (!sem || e.semester === sem) &&
     hit(q, trainerName(e.trainerId), userOf(e.trainerId)?.phone || '', unitTitle(e.unitId)))
+  const apPg = usePaged(list, 10)
   const count = (s) => mineAll.filter((e) => s === 'all' || e.status === s).length
   return (
     <Panel title="Self-evaluation review queue" sub={`${user.dept} department`} right={
@@ -814,7 +824,7 @@ function Approvals() {
         <ClearBtn active={q || year || sem} onClick={() => { setQ(''); setYear(''); setSem('') }} />
       </div>
       {!list.length && <Empty icon="check" text="Nothing to review here." />}
-      {list.map((e) => (
+      {apPg.rows.map((e) => (
         <details key={e.id} className="review-card">
           <summary>
             <Avatar name={trainerName(e.trainerId)} />
@@ -836,6 +846,7 @@ function Approvals() {
           </div>
         </details>
       ))}
+      <Pager pager={apPg.pager} sizes={[5, 10, 25]} />
     </Panel>
   )
 }
@@ -860,6 +871,7 @@ function DeptEvalPage() {
   const [hs, setHs] = useState('')
   const history = deptEvals.filter((e) => mine.some((t) => t.id === e.trainerId) && (!hy || e.year === hy) && (!hs || e.semester === hs) &&
     hit(q, trainerName(e.trainerId), mine.find((t) => t.id === e.trainerId)?.phone || '', programName(e.program), e.comment || ''))
+  const hp = usePaged(history, 10)
   return (
     <>
       <form onSubmit={(e) => {
@@ -903,9 +915,10 @@ function DeptEvalPage() {
         {!history.length ? <Empty text="No evaluations found." /> : (
           <div className="table-wrap"><table className="table">
             <thead><tr><th>Date</th><th>Trainer</th><th>Program</th><th>Period</th><th>Score</th></tr></thead>
-            <tbody>{history.map((e) => <tr key={e.id}><td>{e.date}</td><td><b>{trainerName(e.trainerId)}</b></td><td>{programName(e.program)}</td><td>{e.year} · Sem {e.semester}</td><td><Score v={avg(e.ratings)} /></td></tr>)}</tbody>
+            <tbody>{hp.rows.map((e) => <tr key={e.id}><td>{e.date}</td><td><b>{trainerName(e.trainerId)}</b></td><td>{programName(e.program)}</td><td>{e.year} · Sem {e.semester}</td><td><Score v={avg(e.ratings)} /></td></tr>)}</tbody>
           </table></div>
         )}
+        <Pager pager={hp.pager} />
       </Panel>
     </>
   )
@@ -996,6 +1009,7 @@ function Dashboard({ dept }) {
   const scored = rows.filter((r) => r.sc.overall)
   const overall = mean(scored.map((r) => r.sc.overall))
   const shown = rows.filter((r) => (!dp || r.t.dept === dp) && hit(q, r.t.name, r.t.phone || '', r.t.email, r.t.dept))
+  const trPg = usePaged(shown, 10)
   const ranked = [...scored].sort((a, b) => b.sc.overall - a.sc.overall)
   const waitingSelf = selfEvals.filter((e) => e.status === 'pending' && ids.has(e.trainerId)).length
   const waitingStudent = allStudentEvals.filter((e) => e.status === 'pending' && ids.has(e.trainerId)).length
@@ -1094,7 +1108,7 @@ function Dashboard({ dept }) {
         <div className="table-wrap"><table className="table">
           <thead><tr><th>Trainer</th><th>Status</th><th>Responses</th><th>Students</th><th>Department</th><th>Self</th><th>Overall</th></tr></thead>
           <tbody>
-            {shown.map((r) => (
+            {trPg.rows.map((r) => (
               <tr key={r.t.id}>
                 <td>{person(r)}</td>
                 <td>{empLabel(r.t.employment)}</td>
@@ -1106,6 +1120,7 @@ function Dashboard({ dept }) {
           </tbody>
         </table></div>
         {!shown.length && <Empty icon="users" text="No trainers match your search." />}
+        <Pager pager={trPg.pager} />
       </Panel>
       {!dept && <button className="btn danger" onClick={() => ask('Reset all demo data? Every user, evaluation and setting returns to the sample data.', { label: 'Reset demo data' }).then((ok) => ok && reset())}>Reset demo data</button>}
     </>
@@ -1311,6 +1326,7 @@ function Departments() {
   const shownDepts = departments.filter((d) =>
     (!headF || (headF === 'with') === !!headOf(d)) &&
     hit(q, d.name, d.fields, units.filter((u) => u.dept === d.name).map((u) => u.title), headOf(d)?.name || '', headOf(d)?.phone || ''))
+  const deptPg = usePaged(shownDepts, 5)
   return (
     <>
       <div className="kpis">
@@ -1348,8 +1364,9 @@ function Departments() {
         <Pick value={headF} onChange={setHeadF} all="Any head status" options={[['with', 'Has a head'], ['without', 'No head']]} />
         <ClearBtn active={q || headF} onClick={() => { setQ(''); setHeadF('') }} />
       </div>
-      {shownDepts.map((d) => <DepartmentCard key={d.id} d={d} />)}
+      {deptPg.rows.map((d) => <DepartmentCard key={d.id} d={d} />)}
       {!shownDepts.length && <Panel><Empty icon="building" text="No departments match your search." /></Panel>}
+      <Pager pager={deptPg.pager} sizes={[5, 10, 25]} />
     </>
   )
 }
@@ -1465,6 +1482,7 @@ function ProgramsPage() {
   const [dp, setDp] = useState('')
   const [st, setSt] = useState('')
   const rows = access.filter((a) => (!pg || a.program === pg) && (!dp || a.dept === dp) && (!st || (st === 'open') === a.enabled) && hit(q, a.username, a.dept, programName(a.program)))
+  const accPg = usePaged(rows, 10)
   const missing = programs.length * deptNames.length - access.length
   const loginText = (a) => `${programName(a.program)} · ${a.dept} (student login)
 Sign in: ${window.location.origin}/login
@@ -1529,7 +1547,7 @@ Password: ${a.password}`
         <div className="table-wrap"><table className="table">
           <thead><tr><th>Program</th><th>Department</th><th>Username</th><th>Password</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>
-            {rows.map((a) => (
+            {accPg.rows.map((a) => (
               <tr key={a.id} className={a.enabled ? '' : 'dim'}>
                 <td><b>{programName(a.program)}</b></td><td>{a.dept}</td>
                 <td><code>{a.username}</code></td><td><code>{show ? a.password : '••••••••'}</code></td>
@@ -1545,6 +1563,7 @@ Password: ${a.password}`
           </tbody>
         </table></div>
         {!rows.length && <Empty icon="shield" text="No student logins match." />}
+        <Pager pager={accPg.pager} />
       </Panel>
       {modal && <AccessForm key={modal === 'new' ? 'new' : modal.id} initial={modal === 'new' ? null : modal} onClose={() => setModal(null)} onSave={(d) => (modal === 'new' ? addAccess(d) : updateAccess(modal.id, d))} />}
       {view && (
@@ -1830,6 +1849,7 @@ function UserManagement() {
     (!role || u.role === role) && (!dp || u.dept === dp) &&
     (!st || (st === 'active') === u.active) &&
     hit(q, u.name, u.email, u.phone || '', u.dept || '', ROLE_LABEL[u.role]))
+  const userPg = usePaged(list, 10)
   const count = (r) => users.filter((u) => u.role === r).length
   const act = (res) => setMsg(res || '')
 
@@ -1856,7 +1876,7 @@ function UserManagement() {
         <div className="table-wrap"><table className="table">
           <thead><tr><th>User</th><th>Phone</th><th>Role</th><th>Department</th><th>Programs</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>
-            {list.map((u) => (
+            {userPg.rows.map((u) => (
               <tr key={u.id} className={u.active ? '' : 'dim'}>
                 <td><div className="person"><Avatar name={u.name} /><span><b>{u.name}</b><small>{u.email}</small></span></div></td>
                 <td>{u.phone || '—'}</td>
@@ -1879,6 +1899,7 @@ function UserManagement() {
           </tbody>
         </table></div>
         {!list.length && <Empty icon="users" text="No users match your search." />}
+        <Pager pager={userPg.pager} />
       </Panel>
       {modal && (
         <UserForm
