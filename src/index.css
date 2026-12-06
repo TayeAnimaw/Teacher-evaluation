@@ -703,3 +703,13 @@ main > * { animation: pageIn .45s ease both; }
 .home-stats .stat-card .stat-ic { color: var(--c); }
 .home-stats .stat-card > span:last-child { color: #64748b; }
 @media (min-width: 901px) { .home-hero { padding-bottom: 150px; } }
+
+/* plain statistics */
+.home-stats { transform: none; margin: 0; padding: 44px 6vw 8px; background: #fff; gap: 12px; }
+.home-stats .stat-plain { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 8px; text-align: center; overflow: visible; }
+.home-stats .stat-plain::before { display: none; }
+.home-stats .stat-plain b { display: block; font-size: 46px; font-weight: 800; color: var(--brand); line-height: 1.1; margin: 0; }
+.home-stats .stat-plain b span { color: inherit; font-size: inherit; }
+.home-stats .stat-plain > span { display: block; margin-top: 4px; color: #64748b; font-size: 14.5px; font-weight: 500; }
+@media (min-width: 901px) { .home-hero { padding-bottom: 110px; } }
+@media (max-width: 900px) { .home-stats .stat-plain b { font-size: 34px; } .home-stats { padding-top: 32px; } }

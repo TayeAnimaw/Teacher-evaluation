@@ -96,7 +96,7 @@ export default function Home({ onLogin }) {
       </section>
 
       <section className="home-stats" aria-label="At a glance">
-        {stats.map(([v, l, ic], k) => <Reveal key={l} delay={k * 0.12} className={'stat-card c' + k}><span className="stat-ic"><Ic n={ic} size={26} /></span><b><CountUp to={v} /></b><span>{l}</span></Reveal>)}
+        {stats.map(([v, l], k) => <Reveal key={l} delay={k * 0.12} className="stat-plain"><b><CountUp to={v} /></b><span>{l}</span></Reveal>)}
       </section>
 
       <section className="home-sec home-why">
