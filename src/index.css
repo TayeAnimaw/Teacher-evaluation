@@ -890,3 +890,22 @@ main { padding-top: 14px; }
 .panel-body { padding: 12px 20px 16px; } .panel-body.flush { padding: 8px 0 0; }
 .kpis { margin-bottom: 14px; }
 @media (max-width: 640px) { header { padding: 10px 14px; } main { padding-top: 10px; } .page-banner > div { padding: 12px 16px 2px; } .page-banner-art { height: 80px; } }
+
+/* overall total and filters always sit side by side (stack only on phones) */
+.rv-top { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 14px; align-items: stretch; }
+.rv-top .rv-total { flex: none; }
+.rv-top .rv-filters.top-right { display: grid; grid-template-columns: 1fr; align-content: space-between; align-self: stretch; justify-content: stretch; gap: 6px; margin: 0; background: #fff; border: 1px solid var(--bd); border-radius: 14px; padding: 10px 12px; }
+.rv-top .rv-filters.top-right label { min-width: 0; }
+.rv-top .rv-filters.top-right select { width: 100%; padding: 6px 10px; font-size: 13px; }
+.rv-top .rv-filters.top-right .link { justify-self: end; grid-column: auto; }
+@media (max-width: 900px) { .rv-top .rv-total, .rv-top .rv-filters.top-right { flex-basis: auto; } .rv-top { grid-template-columns: minmax(0, 1fr) 210px; } }
+@media (max-width: 560px) { .rv-top { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .rv-top > .rv-total, .rv-top > .rv-filters.top-right { grid-column: auto; } }
+@media (max-width: 560px) { .rv-top { grid-template-columns: 1fr; } }
+@media (max-width: 900px) and (min-width: 561px) {
+  .rv-side .profile-card { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "a n" "a t" "u u"; gap: 2px 16px; text-align: left; align-items: center; padding: 14px 18px; justify-items: start; }
+  .rv-side .profile-card .pc-banner { display: none; }
+  .rv-side .profile-card .avatar { grid-area: a; margin: 0; } .rv-side .profile-card h3 { grid-area: n; margin: 0; }
+  .rv-side .profile-card .chip { display: none; } .rv-side .profile-card .pc-tags { grid-area: t; justify-content: flex-start; margin: 0; }
+  .rv-side .profile-card ul { grid-area: u; width: 100%; grid-template-columns: repeat(3, 1fr); margin-top: 8px; } .rv-side .profile-card li { border-top: 0; padding-top: 0; }
+}
