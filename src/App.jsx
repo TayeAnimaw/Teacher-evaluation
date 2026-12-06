@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, createContext, useContext, useEffect, useState } from 'react'
 import { StoreProvider, useStore } from './store'
 import LettersPage from './Letters'
 import Home from './Home'
@@ -99,6 +99,7 @@ const ICONS = {
   logout: 'M9 4H5v16h4M16 8l4 4-4 4M20 12H9',
   download: 'M12 3v12m0 0l-4-4m4 4l4-4M4 21h16',
   building: 'M4 21V5l8-2v18M12 9h8v12M8 8h.01M8 12h.01M8 16h.01M16 13h.01M16 17h.01M2 21h20',
+  alert: 'M12 9v4M12 17h.01M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z',
   eyeOff: 'M3 3l18 18M10.6 6.1A9.8 9.8 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.2 3.7M6.6 6.7C3.9 8.4 2 12 2 12s4 7 10 7c1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 004.2 4.2',
   search: 'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3',
@@ -424,6 +425,7 @@ function MyResults() {
 
 // Every individual submission for one trainer. Admins and department heads can open each one and approve or reject it.
 function SubmissionList({ kind, items, title, sub }) {
+  const ask = useConfirm()
   const { user, programName, unitTitle, updateEvaluation, review, deleteEvaluation } = useStore()
   const [open, setOpen] = useState('')
   const [edit, setEdit] = useState(null)
@@ -447,7 +449,7 @@ function SubmissionList({ kind, items, title, sub }) {
                   {reviewable && (e.status || 'approved') !== 'approved' && <button className="link" onClick={() => decide(e, 'approved')}>Approve</button>}
                   {reviewable && (e.status || 'approved') !== 'rejected' && <button className="link red" onClick={() => decide(e, 'rejected')}>Reject</button>}
                   {user.role === 'admin' && <button className="link" onClick={() => setEdit(e)}>Edit</button>}
-                  {user.role === 'admin' && <button className="link red" onClick={() => confirm('Delete this submission? This cannot be undone.') && deleteEvaluation(kind, e.id)}>Delete</button>}
+                  {user.role === 'admin' && <button className="link red" onClick={() => ask('Delete this submission? This cannot be undone.', { label: 'Delete' }).then((ok) => ok && deleteEvaluation(kind, e.id))}>Delete</button>}
                 </td>
               </tr>
               {open === e.id && (
@@ -913,6 +915,7 @@ function TrendLine({ points }) {
 }
 
 function Dashboard({ dept }) {
+  const ask = useConfirm()
   const { selfEvals, studentEvals, deptEvals, allStudentEvals, trainers: all, deptNames, programs, reset } = useStore()
   const [year, setYear] = useState('')
   const [sem, setSem] = useState('')
@@ -1038,7 +1041,7 @@ function Dashboard({ dept }) {
         </table></div>
         {!shown.length && <Empty icon="users" text="No trainers match your search." />}
       </Panel>
-      {!dept && <button className="btn danger" onClick={() => confirm('Reset all demo data? Every user, evaluation and setting returns to the sample data.') && reset()}>Reset demo data</button>}
+      {!dept && <button className="btn danger" onClick={() => ask('Reset all demo data? Every user, evaluation and setting returns to the sample data.', { label: 'Reset demo data' }).then((ok) => ok && reset())}>Reset demo data</button>}
     </>
   )
 }
@@ -1126,6 +1129,7 @@ function TopTen({ dept: fixedDept }) {
 }
 
 function DepartmentCard({ d }) {
+  const ask = useConfirm()
   const { users, units, updateDepartment, deleteDepartment, addUnit, deleteUnit, programs, programName } = useStore()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState(d.name)
@@ -1174,7 +1178,7 @@ function DepartmentCard({ d }) {
           </form>
           {msg && <p className="error">{msg}</p>}
           <div className="dept-danger">
-            <button className="btn danger" onClick={() => confirm(`Delete the ${d.name} department and its units?`) && run(deleteDepartment(d.id))}>Delete department</button>
+            <button className="btn danger" onClick={() => ask(`Delete the ${d.name} department and its units?`, { label: 'Delete department' }).then((ok) => ok && run(deleteDepartment(d.id)))}>Delete department</button>
           </div>
         </div>
       )}
@@ -1326,6 +1330,7 @@ function AccessForm({ initial, onSave, onClose }) {
 }
 
 function ProgramsPage() {
+  const ask = useConfirm()
   const store = useStore()
   const { programs, access, users, units, criteria, deptNames, addProgram, updateProgram, deleteProgram, addAccess, updateAccess, setAccessOpen, deleteAccess, generateAccess, programName } = store
   const [name, setName] = useState('')
@@ -1370,7 +1375,7 @@ Password: ${a.password}`
                 <div className="prog-main"><b>{p.name}</b>
                   <small>{users.filter((u) => (u.programs || []).includes(p.id)).length} trainers · {units.filter((u) => u.program === p.id).length} units / courses · {criteria.filter((c) => c.program === p.id).length} criteria</small></div>
                 <button className="link" onClick={() => { setMsg(''); setEditId(p.id); setEdit({ name: p.name, unitLabel: p.unitLabel }) }}>Rename</button>
-                <button className="link red" onClick={() => confirm(`Delete the ${p.name} program, its criteria and student logins?`) && setMsg(deleteProgram(p.id))}>Delete</button>
+                <button className="link red" onClick={() => ask(`Delete the ${p.name} program, its criteria and student logins?`, { label: 'Delete' }).then((ok) => ok && setMsg(deleteProgram(p.id)))}>Delete</button>
               </>
             )}
           </div>
@@ -1415,7 +1420,7 @@ Password: ${a.password}`
                   <EyeBtn onClick={() => setView(a)} />
                   <button className="link" onClick={() => setModal(a)}>Edit</button>
                   <button className="link" onClick={() => setAccessOpen(a.id, !a.enabled)}>{a.enabled ? 'Close' : 'Open'}</button>
-                  <button className="link red" onClick={() => confirm('Delete this student login?') && deleteAccess(a.id)}>Delete</button>
+                  <button className="link red" onClick={() => ask('Delete this student login?', { label: 'Delete' }).then((ok) => ok && deleteAccess(a.id))}>Delete</button>
                 </td>
               </tr>
             ))}
@@ -1435,6 +1440,7 @@ Password: ${a.password}`
 }
 
 function CriteriaRow({ c, i }) {
+  const ask = useConfirm()
   const { updateCriterion, deleteCriterion } = useStore()
   const [edit, setEdit] = useState(false)
   const [text, setText] = useState(c.text)
@@ -1457,13 +1463,14 @@ function CriteriaRow({ c, i }) {
       <span className="crit-text">{c.text}</span>
       <span className="crit-actions">
         <button className="link" onClick={() => setEdit(true)}>Edit</button>
-        <button className="link red" onClick={() => confirm('Remove this criterion?') && deleteCriterion(c.id)}>Remove</button>
+        <button className="link red" onClick={() => ask('Remove this criterion?', { label: 'Remove' }).then((ok) => ok && deleteCriterion(c.id))}>Remove</button>
       </span>
     </div>
   )
 }
 
 function TemplateItem({ tpl, type, item, i }) {
+  const ask = useConfirm()
   const { editTemplateItems } = useStore()
   const [edit, setEdit] = useState(false)
   const [group, setGroup] = useState(item[0])
@@ -1486,13 +1493,14 @@ function TemplateItem({ tpl, type, item, i }) {
       <span className="crit-text">{item[0] && <em className="crit-group">{item[0]} · </em>}{item[1]}</span>
       <span className="crit-actions">
         <button className="link" onClick={() => setEdit(true)}>Edit</button>
-        <button className="link red" onClick={() => confirm('Remove this statement from the template?') && editTemplateItems(tpl.id, type, 'remove', { index: i })}>Remove</button>
+        <button className="link red" onClick={() => ask('Remove this statement from the template?', { label: 'Remove' }).then((ok) => ok && editTemplateItems(tpl.id, type, 'remove', { index: i }))}>Remove</button>
       </span>
     </div>
   )
 }
 
 function TemplatesPage() {
+  const ask = useConfirm()
   const { templates, programs, addTemplate, renameTemplate, deleteTemplate, editTemplateItems } = useStore()
   const [id, setId] = useState(templates[0]?.id || '')
   const [type, setType] = useState('student')
@@ -1532,7 +1540,7 @@ function TemplatesPage() {
         <Panel title={tpl.name} sub="Edit the statements. Programs that already loaded this template keep their own copy." right={
           <>
             <button className="btn" onClick={() => setRename(rename === null ? tpl.name : null)}>Rename</button>{' '}
-            <button className="btn red" onClick={() => confirm(`Delete the template “${tpl.name}”? Programs keep any criteria they already loaded.`) && (deleteTemplate(tpl.id), setId(''))}>Delete template</button>
+            <button className="btn red" onClick={() => ask(`Delete the template “${tpl.name}”? Programs keep any criteria they already loaded.`, { label: 'Delete template' }).then((ok) => ok && (deleteTemplate(tpl.id), setId('')))}>Delete template</button>
           </>
         }>
           {rename !== null && (
@@ -1563,6 +1571,7 @@ function TemplatesPage() {
 }
 
 function CriteriaPage() {
+  const ask = useConfirm()
   const { programs, criteria, criteriaOf, addCriterion, clearCriteria, applyTemplate, copyCriteria, templates } = useStore()
   const [pid, setPid] = useState(programs[0]?.id || '')
   const [type, setType] = useState('student')
@@ -1615,7 +1624,7 @@ function CriteriaPage() {
           <Search value={q} onChange={setQ} placeholder={`Search ${typeLabel.toLowerCase()} criteria…`} />
           <span className="spacer" />
           <span className="muted">{visible.length} of {list.length} shown</span>
-          {list.length > 0 && <button className="btn danger" onClick={() => confirm(`Remove all ${list.length} ${typeLabel.toLowerCase()} criteria from ${prog.name}?`) && clearCriteria(prog.id, type)}>Clear list</button>}
+          {list.length > 0 && <button className="btn danger" onClick={() => ask(`Remove all ${list.length} ${typeLabel.toLowerCase()} criteria from ${prog.name}?`, { label: 'Clear list' }).then((ok) => ok && clearCriteria(prog.id, type))}>Clear list</button>}
         </div>
         {!list.length && <Empty icon="list" text="No criteria yet. Load a template, copy from another program, or add your own below." />}
         {groupItems(visible).map(({ g, items }) => (
@@ -1689,6 +1698,7 @@ Password: ${info.password}`
 }
 
 function UserManagement() {
+  const ask = useConfirm()
   const { users, user: me, addUser, updateUser, setActive, deleteUser, deptNames, programName } = useStore()
   const [q, setQ] = useState('')
   const [role, setRole] = useState('')
@@ -1744,7 +1754,7 @@ function UserManagement() {
                 <td className="actions">
                   <EyeBtn onClick={() => setView(u)} />
                   <button className="link" onClick={() => { setMsg(''); setModal(u) }}>Edit</button>
-                  {u.id !== me.id && <button className="link red" onClick={() => confirm(`Delete ${u.name}? This cannot be undone.`) && act(deleteUser(u.id))}>Delete</button>}
+                  {u.id !== me.id && <button className="link red" onClick={() => ask(`Delete ${u.name}? This cannot be undone.`, { label: 'Delete' }).then((ok) => ok && act(deleteUser(u.id)))}>Delete</button>}
                 </td>
               </tr>
             ))}
@@ -1811,6 +1821,40 @@ function EvalEditDialog({ kind, rec, onClose }) {
 }
 
 /* ---------- shell ---------- */
+
+// A styled replacement for the browser's confirm(): ask(message, { label }) resolves true or false.
+const ConfirmCtx = createContext(() => Promise.resolve(false))
+const useConfirm = () => useContext(ConfirmCtx)
+
+function ConfirmProvider({ children }) {
+  const [req, setReq] = useState(null)
+  const ask = (message, { title = 'Please confirm', label = 'Confirm' } = {}) => new Promise((resolve) => setReq({ message, title, label, resolve }))
+  const close = (v) => { req.resolve(v); setReq(null) }
+  useEffect(() => {
+    if (!req) return
+    const onKey = (e) => { if (e.key === 'Escape') { req.resolve(false); setReq(null) } }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [req])
+  return (
+    <ConfirmCtx.Provider value={ask}>
+      {children}
+      {req && (
+        <div className="modal-back confirm-back" onMouseDown={(e) => e.target === e.currentTarget && close(false)}>
+          <div className="modal confirm" role="alertdialog" aria-modal="true" aria-label={req.title}>
+            <div className="confirm-icon"><Icon name="alert" size={26} /></div>
+            <h2>{req.title}</h2>
+            <p>{req.message}</p>
+            <div className="confirm-actions">
+              <button type="button" className="btn" autoFocus onClick={() => close(false)}>Cancel</button>
+              <button type="button" className="btn danger solid" onClick={() => close(true)}>{req.label}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </ConfirmCtx.Provider>
+  )
+}
 
 function ProfileMenu() {
   const { user, logout, updateProfile, changePassword } = useStore()
@@ -1955,5 +1999,5 @@ function Gate() {
 }
 
 export default function App() {
-  return <StoreProvider><Gate /></StoreProvider>
+  return <StoreProvider><ConfirmProvider><Gate /></ConfirmProvider></StoreProvider>
 }

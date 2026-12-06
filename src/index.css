@@ -555,3 +555,15 @@ button.source.on { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand
 .tabs-row { margin-bottom: 18px; }
 .panel .tabs + .search-box, .panel .tabs + .toolbar { margin-top: 16px; }
 .login-card form { display: grid; gap: 14px; }
+
+/* confirmation dialog */
+.confirm-back { z-index: 80; }
+.modal.confirm { max-width: 420px; padding: 28px 28px 22px; text-align: center; align-items: center; gap: 10px; animation: pop .14s ease-out; }
+.modal.confirm h2 { font-size: 19px; }
+.modal.confirm p { color: #475569; font-size: 14.5px; line-height: 1.55; }
+.confirm-icon { width: 54px; height: 54px; border-radius: 50%; background: #fee2e2; color: #dc2626; display: grid; place-items: center; }
+.confirm-actions { display: flex; gap: 12px; margin-top: 14px; width: 100%; }
+.confirm-actions .btn { flex: 1; justify-content: center; padding: 11px 14px; }
+.btn.danger.solid { background: #dc2626; border-color: #dc2626; color: #fff; }
+.btn.danger.solid:hover { background: #b91c1c; }
+@keyframes pop { from { transform: scale(.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
