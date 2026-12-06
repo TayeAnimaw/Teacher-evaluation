@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from './store'
 import { Scene, Reveal, CountUp } from './Art'
 import PoweredBy from './PoweredBy'
@@ -18,15 +18,37 @@ const Ic = ({ n, size = 22 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={I[n]} /></svg>
 )
 
-// A photo from public/home/. If the file is not there yet, a coloured tile with a caption shows instead.
-function Photo({ file, caption, kind = 'hero', className = '' }) {
-  const [missing, setMissing] = useState(false)
+const SLIDES = [
+  ['campus-walkway.jpeg', 'Our campus, our community', 'Thousands of learners and trainers share one goal: great teaching.'],
+  ['classroom-learning.jpeg', 'Learning happens together', 'Every classroom grows stronger when students are heard.'],
+  ['team-meeting.jpeg', 'Quality, reviewed with care', 'Department teams turn honest feedback into real improvement.'],
+]
+
+// Full-width hero background that crossfades (with a slow zoom) every few seconds.
+function Slideshow() {
+  const [i, setI] = useState(0)
+  const [paused, setPaused] = useState(false)
+  useEffect(() => {
+    if (paused) return
+    const t = setTimeout(() => setI((n) => (n + 1) % SLIDES.length), 6000)
+    return () => clearTimeout(t)
+  }, [i, paused])
+  const go = (d) => setI((n) => (n + d + SLIDES.length) % SLIDES.length)
   return (
-    <figure className={'home-photo ' + className}>
-      {!missing && <img src={`/home/${file}`} alt={caption} loading="lazy" onError={() => setMissing(true)} />}
-      {missing && <Scene kind={kind} className="home-photo-art" label={caption} />}
-      <figcaption>{caption}</figcaption>
-    </figure>
+    <>
+      <div className="hero-slides" aria-hidden="true">
+        {SLIDES.map(([f], k) => <div key={f} className={'hero-slide ' + (k === i ? 'on' : '')} style={{ backgroundImage: `url(/home/${f})` }} />)}
+        <div className="hero-shade" />
+      </div>
+      <div className="hero-caption" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+        <div key={i} className="hero-caption-text"><b>{SLIDES[i][1]}</b><span>{SLIDES[i][2]}</span></div>
+        <div className="hero-ctrl">
+          <button onClick={() => go(-1)} aria-label="Previous picture">‹</button>
+          {SLIDES.map(([f, t], k) => <button key={f} className={'dot ' + (k === i ? 'on' : '')} onClick={() => setI(k)} aria-label={'Show: ' + t} />)}
+          <button onClick={() => go(1)} aria-label="Next picture">›</button>
+        </div>
+      </div>
+    </>
   )
 }
 
@@ -77,11 +99,7 @@ export default function Home({ onLogin }) {
             <li><Ic n="check" size={16} /> Result letters as PDF</li>
           </ul>
         </div>
-        <div className="home-hero-art">
-          <Photo file="hero.jpg" kind="hero" caption="Students, trainers and department heads working together" className="hero-photo" />
-          <div className="home-float f1"><Ic n="star" size={18} /><div><b>4.0+</b><small>Target rating</small></div></div>
-          <div className="home-float f2"><Ic n="chart" size={18} /><div><b>3 sources</b><small>Students · Department · Self</small></div></div>
-        </div>
+        <Slideshow />
       </section>
 
       <section className="home-stats" aria-label="At a glance">
