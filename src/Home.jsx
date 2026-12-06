@@ -19,9 +19,9 @@ const Ic = ({ n, size = 22 }) => (
 )
 
 const SLIDES = [
-  { file: 'campus-walkway.jpeg', tag: 'Our campus, our community', pre: 'Better teaching starts with ', em: 'honest feedback', post: '.', text: 'One place where students, department heads and trainers evaluate teaching quality, so every trainer gets a fair, clear result and a path to improve.' },
-  { file: 'classroom-learning.jpeg', tag: 'Learning happens together', pre: 'Every voice in the classroom ', em: 'shapes better learning', post: '.', text: 'Students share anonymous feedback in minutes, and trainers see exactly what helps them grow.' },
-  { file: 'team-meeting.jpeg', tag: 'Quality, reviewed with care', pre: 'Fair results, ', em: 'reviewed by your department', post: '.', text: 'Department heads approve each submission, so only checked feedback counts towards a trainer’s result.' },
+  { file: 'campus-walkway.jpeg', tag: 'Our campus, our community', pre: 'Better teaching starts with ', em: 'honest feedback', post: '.' },
+  { file: 'classroom-learning.jpeg', tag: 'Learning happens together', pre: 'Every voice in the classroom ', em: 'shapes better learning', post: '.' },
+  { file: 'team-meeting.jpeg', tag: 'Quality, reviewed with care', pre: 'Fair results, ', em: 'reviewed by your department', post: '.' },
 ]
 
 // Full-width hero background: pictures change by themselves, each with its own slow zoom/pan.
@@ -76,7 +76,6 @@ export default function Home({ onLogin }) {
         <div className="home-hero-text">
           <div key={slide} className="hero-copy">
             <h1>{cur.pre}<em>{cur.em}</em>{cur.post}</h1>
-            <p>{cur.text}</p>
           </div>
         </div>
         <Slideshow i={slide} />
