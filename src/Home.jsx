@@ -91,15 +91,6 @@ export default function Home({ onLogin }) {
             <h1>{cur.pre}<em>{cur.em}</em>{cur.post}</h1>
             <p>{cur.text}</p>
           </div>
-          <div className="home-cta">
-            <button className="home-btn solid big" onClick={onLogin}>Sign in to the portal</button>
-            <a className="home-btn ghost big" href="#how">See how it works</a>
-          </div>
-          <ul className="home-points">
-            <li><Ic n="check" size={16} /> Anonymous student feedback</li>
-            <li><Ic n="check" size={16} /> Reviewed by department heads</li>
-            <li><Ic n="check" size={16} /> Result letters as PDF</li>
-          </ul>
         </div>
         <Slideshow i={slide} setI={setSlide} />
       </section>
