@@ -24,21 +24,13 @@ const SLIDES = [
   { file: 'team-meeting.jpeg', tag: 'Quality, reviewed with care', pre: 'Fair results, ', em: 'reviewed by your department', post: '.', text: 'Department heads approve each submission, so only checked feedback counts towards a trainer’s result.' },
 ]
 
-// Full-width hero background that crossfades (with a slow zoom) every few seconds.
-function Slideshow({ i, setI }) {
+// Full-width hero background: pictures change by themselves, each with its own slow zoom/pan.
+function Slideshow({ i }) {
   return (
-    <>
-      <div className="hero-slides" aria-hidden="true">
-        {SLIDES.map((sl, k) => <div key={sl.file} className={'hero-slide ' + (k === i ? 'on' : '')} style={{ backgroundImage: `url(/home/${sl.file})` }} />)}
-        <div className="hero-shade" />
-      </div>
-      <div className="hero-caption">
-        <div className="hero-ctrl">
-          {SLIDES.map((sl, k) => <button key={sl.file} className={'dot ' + (k === i ? 'on' : '')} onClick={() => setI(k)} aria-label={'Show: ' + sl.tag} />)}
-          <span className="hero-tag">{SLIDES[i].tag}</span>
-        </div>
-      </div>
-    </>
+    <div className="hero-slides" aria-hidden="true">
+      {SLIDES.map((sl, k) => <div key={sl.file} className={`hero-slide pan${k % 3} ${k === i ? 'on' : ''}`} style={{ backgroundImage: `url(/home/${sl.file})` }} />)}
+      <div className="hero-shade" />
+    </div>
   )
 }
 
@@ -58,12 +50,10 @@ const STEPS = [
 export default function Home({ onLogin }) {
   const { trainers, allStudentEvals, deptEvals, departments, programs } = useStore()
   const [slide, setSlide] = useState(0)
-  const [paused, setPaused] = useState(false)
   useEffect(() => {
-    if (paused) return
-    const t = setTimeout(() => setSlide((n) => (n + 1) % SLIDES.length), 4500)
+    const t = setTimeout(() => setSlide((n) => (n + 1) % SLIDES.length), 3500)
     return () => clearTimeout(t)
-  }, [slide, paused])
+  }, [slide])
   const cur = SLIDES[slide]
   const stats = [
     [trainers.filter((t) => t.active).length, 'Trainers', 'trainer'],
@@ -81,7 +71,7 @@ export default function Home({ onLogin }) {
         <button className="home-btn solid" onClick={onLogin}>Sign in</button>
       </header>
 
-      <section className="home-hero" id="top" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+      <section className="home-hero" id="top">
         <div className="home-hero-text">
           <span className="home-pill">አድማስ ዩኒቨርሲቲ · Mesqel Campus</span>
           <div key={slide} className="hero-copy">
@@ -89,7 +79,7 @@ export default function Home({ onLogin }) {
             <p>{cur.text}</p>
           </div>
         </div>
-        <Slideshow i={slide} setI={setSlide} />
+        <Slideshow i={slide} />
       </section>
 
       <section className="home-stats" aria-label="At a glance">
