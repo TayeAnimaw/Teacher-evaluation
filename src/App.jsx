@@ -1,3 +1,4 @@
+import { Scene, PageBanner } from './Art'
 import { Fragment, createContext, useContext, useEffect, useState } from 'react'
 import { StoreProvider, useStore } from './store'
 import LettersPage from './Letters'
@@ -273,6 +274,7 @@ function Login({ onBack }) {
       <div className="login-hero">
         <div className="logo"><img src="/admas-logo.png" alt="" className="logo-img big" /> Admas University</div>
         <h1>Quality training starts with honest feedback.</h1>
+        <Scene kind="hero" className="login-art" />
         <p>One portal for trainer self-assessment, trainee feedback and departmental review, built for TVET quality assurance.</p>
         <ul>
           <li><Icon name="check" size={16} /> Trainers reflect on their own delivery</li>
@@ -2007,7 +2009,7 @@ function Shell({ page, go }) {
             <ProfileMenu />
           </div>
         </header>
-        <main>{user.role === 'head' && !user.dept ? <Panel><Empty icon="building" text="Your account is not assigned to a department yet. Ask the administrator to assign you under Departments." /></Panel> : views[page]}</main>
+        <main key={page}><PageBanner page={page} />{user.role === 'head' && !user.dept ? <Panel><Empty icon="building" text="Your account is not assigned to a department yet. Ask the administrator to assign you under Departments." /></Panel> : views[page]}</main>
       </div>
     </div>
   )

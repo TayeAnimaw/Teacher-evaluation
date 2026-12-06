@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from './store'
+import { Scene, Reveal, CountUp } from './Art'
 
 const I = {
   trainer: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
@@ -17,12 +18,12 @@ const Ic = ({ n, size = 22 }) => (
 )
 
 // A photo from public/home/. If the file is not there yet, a coloured tile with a caption shows instead.
-function Photo({ file, caption, className = '' }) {
+function Photo({ file, caption, kind = 'hero', className = '' }) {
   const [missing, setMissing] = useState(false)
   return (
     <figure className={'home-photo ' + className}>
       {!missing && <img src={`/home/${file}`} alt={caption} loading="lazy" onError={() => setMissing(true)} />}
-      {missing && <div className="home-photo-fallback"><img src="/admas-logo.png" alt="" width="64" height="64" /></div>}
+      {missing && <Scene kind={kind} className="home-photo-art" label={caption} />}
       <figcaption>{caption}</figcaption>
     </figure>
   )
@@ -34,6 +35,7 @@ const ROLES = [
   ['student', 'Students', 'Evaluate your trainers anonymously with the shared login for your program and department.'],
   ['admin', 'Administrators', 'Register staff, prepare assessment criteria for each program and watch every result.'],
 ]
+const VALUES = ['Fair', 'Anonymous', 'Reviewed', 'Transparent', 'Constructive', 'Respectful', 'Data-driven', 'Improving together']
 const STEPS = [
   ['Prepare', 'The administrator sets up departments, programs and the assessment criteria for each.'],
   ['Evaluate', 'Students, the department head and the trainer each complete their checklist (scale 1 to 5).'],
@@ -54,7 +56,7 @@ export default function Home({ onLogin }) {
       <header className="home-nav">
         <a className="home-brand" href="#top"><img src="/admas-logo.png" alt="" width="42" height="42" /><span>Admas University<small>Trainer evaluation portal</small></span></a>
         <nav aria-label="Sections">
-          <a href="#how">How it works</a><a href="#roles">Who it is for</a><a href="#campus">Our campus</a><a href="#contact">Contact</a>
+          <a href="#how">How it works</a><a href="#roles">Who it is for</a><a href="#contact">Contact</a>
         </nav>
         <button className="home-btn solid" onClick={onLogin}>Sign in</button>
       </header>
@@ -75,21 +77,33 @@ export default function Home({ onLogin }) {
           </ul>
         </div>
         <div className="home-hero-art">
-          <Photo file="hero.jpg" caption="Admas University community" className="hero-photo" />
+          <Photo file="hero.jpg" kind="hero" caption="Students, trainers and department heads working together" className="hero-photo" />
           <div className="home-float f1"><Ic n="star" size={18} /><div><b>4.0+</b><small>Target rating</small></div></div>
           <div className="home-float f2"><Ic n="chart" size={18} /><div><b>3 sources</b><small>Students · Department · Self</small></div></div>
         </div>
       </section>
 
       <section className="home-stats" aria-label="At a glance">
-        {stats.map(([v, l]) => <div key={l}><b>{v}</b><span>{l}</span></div>)}
+        {stats.map(([v, l]) => <div key={l}><b><CountUp to={v} /></b><span>{l}</span></div>)}
+      </section>
+
+      <div className="home-marquee" aria-hidden="true"><div>{[0, 1].map((k) => <span key={k}>{VALUES.map((v) => <em key={v + k}>{v}</em>)}</span>)}</div></div>
+
+      <section className="home-sec home-why">
+        <Reveal className="home-why-art"><Scene kind="stars" className="home-why-scene" label="Stars rating illustration" /></Reveal>
+        <Reveal delay={0.1}>
+          <h2>Why we evaluate</h2>
+          <p>Good teaching is the heart of every classroom. When students, department heads and trainers all have a voice, strengths become visible and improvements become practical, not personal.</p>
+          <p>This portal turns every checklist into a fair, balanced result: students count for half, the department for thirty percent and the trainer's own reflection for twenty. Nothing counts until a department head has reviewed it.</p>
+          <button className="home-btn solid" onClick={onLogin}>Get started</button>
+        </Reveal>
       </section>
 
       <section className="home-sec" id="how">
-        <h2>How it works</h2>
-        <p className="home-sub">From setting the criteria to the result letter, in four simple steps.</p>
+        <Reveal><h2>How it works</h2>
+        <p className="home-sub">From setting the criteria to the result letter, in four simple steps.</p></Reveal>
         <ol className="home-steps">
-          {STEPS.map(([t, d], i) => <li key={t}><span>{i + 1}</span><h3>{t}</h3><p>{d}</p></li>)}
+          {STEPS.map(([t, d], i) => <Reveal as="li" key={t} delay={i * 0.1}><span>{i + 1}</span><h3>{t}</h3><p>{d}</p></Reveal>)}
         </ol>
       </section>
 
@@ -98,24 +112,13 @@ export default function Home({ onLogin }) {
         <p className="home-sub">Each person sees only what they need.</p>
         <div className="home-roles">
           {ROLES.map(([ic, t, d]) => (
-            <article key={t}><span className="home-ic"><Ic n={ic} /></span><h3>{t}</h3><p>{d}</p><button className="home-link" onClick={onLogin}>Sign in →</button></article>
+            <Reveal as="article" key={t} delay={ROLES.findIndex((r) => r[1] === t) * 0.08}><span className="home-ic"><Ic n={ic} /></span><h3>{t}</h3><p>{d}</p></Reveal>
           ))}
         </div>
         <div className="home-features">
           <div><Ic n="lock" /><b>Private by design</b><span>Students never create accounts, and responses carry no identity.</span></div>
           <div><Ic n="chart" /><b>Clear dashboards</b><span>Rankings, trends and bands by department, program and semester.</span></div>
           <div><Ic n="letter" /><b>Result letters</b><span>An official-style letter for each trainer, ready to download.</span></div>
-        </div>
-      </section>
-
-      <section className="home-sec" id="campus">
-        <h2>Our campus and colleagues</h2>
-        <p className="home-sub">The people this portal serves.</p>
-        <div className="home-gallery">
-          <Photo file="gallery-1.jpg" caption="Our trainers" />
-          <Photo file="gallery-2.jpg" caption="Classrooms and labs" />
-          <Photo file="gallery-3.jpg" caption="Department teams" />
-          <Photo file="gallery-4.jpg" caption="Mesqel Campus" />
         </div>
       </section>
 
