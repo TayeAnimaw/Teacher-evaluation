@@ -1007,7 +1007,7 @@ main { padding-top: 14px; }
 /* result letter: signatures and stamp */
 .letter-sheet { position: relative; }
 .letter-head { position: relative; padding-right: 150px; min-height: 96px; }
-.letter-head .stamp { position: absolute; right: -6px; top: -14px; left: auto; width: 150px; height: 150px; transform: rotate(-9deg); opacity: .9; mix-blend-mode: multiply; pointer-events: none; z-index: 2; }
+
 .letter-sign { margin-top: 30px; display: flex; justify-content: space-between; gap: 28px; flex-wrap: wrap; }
 .letter-sign .sig-box { flex: 1 1 250px; display: flex; flex-direction: column; gap: 2px; max-width: 340px; }
 .letter-sign .sig-box.right { align-items: flex-end; text-align: right; }
@@ -1018,12 +1018,19 @@ main { padding-top: 14px; }
 .dsig-ink { font-family: 'Segoe Script', 'Brush Script MT', 'Lucida Handwriting', cursive; font-size: 26px; line-height: 1.1; color: #1e3a8a; transform: rotate(-3deg); transform-origin: left bottom; white-space: nowrap; }
 .dsig small { font-size: 10.5px; color: #64748b; letter-spacing: .02em; }
 .letter-dean { display: none; }
-@media (max-width: 600px) { .letter-head { padding-right: 0; } .letter-head .stamp { width: 96px; height: 96px; top: -8px; } .letter-sheet { padding: 24px 18px; } }
-@media print { .letter-head .stamp { width: 150px; height: 150px; } .letter-sheet { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+@media (max-width: 600px) { .letter-head { padding-right: 0; }  .letter-sheet { padding: 24px 18px; } }
+@media print {  .letter-sheet { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .letter-head { min-height: 118px; margin-bottom: 26px; }
-.letter-head .stamp { top: -22px; right: -14px; width: 156px; height: 156px; opacity: 1; }
+
 .letter-meta { position: relative; z-index: 1; padding-right: 0; }
 .letter-sign { flex-direction: row; align-items: flex-end; }
 .letter-sign .sig-box { flex: 1 1 260px; max-width: 48%; }
 @media (max-width: 600px) { .letter-sign .sig-box { max-width: 100%; } .letter-sign .sig-box.right { align-items: flex-start; text-align: left; } .sig-box.right .dsig { align-items: flex-start; } }
-@media (max-width: 600px) { .letter-head .stamp { width: 84px; height: 84px; top: -14px; right: -6px; } .letter-head { padding-right: 70px; min-height: 90px; } }
+@media (max-width: 600px) {  .letter-head { padding-right: 70px; min-height: 90px; } }
+
+/* stamp back beside the dean's signature */
+.letter-head { padding-right: 0; min-height: 0; margin-bottom: 14px; }
+.letter-sign .sig-box.right { position: relative; }
+.letter-sign .sig-box.right .stamp { position: absolute; left: -70px; right: auto; top: -62px; width: 150px; height: 150px; transform: rotate(-8deg); opacity: .92; mix-blend-mode: multiply; pointer-events: none; z-index: 2; }
+.letter-sign { margin-top: 56px; }
+@media (max-width: 600px) { .letter-head { padding-right: 0; min-height: 0; } .letter-sign .sig-box.right .stamp { width: 110px; height: 110px; left: auto; right: -6px; top: -40px; } }

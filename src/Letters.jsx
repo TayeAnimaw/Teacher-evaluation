@@ -70,7 +70,6 @@ function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
   return (
     <section className="letter-sheet">
       <div className="letter-head">
-        <Stamp />
         <img src="/admas-logo.png" alt="" width="84" height="84" />
         <div>
           <b>አድማስ ዩኒቨርሲቲ · Admas University</b>
@@ -102,6 +101,7 @@ function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
           <span>Department Head, {dept}</span>
         </div>
         <div className="sig-box right">
+          <Stamp />
           <b>Tadese Sewunet</b>
           <DigitalSig name="Tadese Sewunet" date={date} />
           <span className="line" />
