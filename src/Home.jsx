@@ -26,7 +26,6 @@ const SLIDES = [
 
 // Full-width hero background that crossfades (with a slow zoom) every few seconds.
 function Slideshow({ i, setI }) {
-  const go = (d) => setI((n) => (n + d + SLIDES.length) % SLIDES.length)
   return (
     <>
       <div className="hero-slides" aria-hidden="true">
@@ -35,9 +34,7 @@ function Slideshow({ i, setI }) {
       </div>
       <div className="hero-caption">
         <div className="hero-ctrl">
-          <button onClick={() => go(-1)} aria-label="Previous picture">‹</button>
           {SLIDES.map((sl, k) => <button key={sl.file} className={'dot ' + (k === i ? 'on' : '')} onClick={() => setI(k)} aria-label={'Show: ' + sl.tag} />)}
-          <button onClick={() => go(1)} aria-label="Next picture">›</button>
           <span className="hero-tag">{SLIDES[i].tag}</span>
         </div>
       </div>
