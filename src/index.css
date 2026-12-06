@@ -933,3 +933,15 @@ main { padding-top: 14px; }
 .source { padding: 8px 12px; } .source-top .kpi-icon { width: 32px; height: 32px; } .source-v { font-size: 22px; }
 .profile-card { padding-bottom: 12px; } .pc-banner { height: 50px; } .profile-card .avatar { width: 56px; height: 56px; margin-top: -28px; }
 .trainer-split, .rv-split { grid-template-columns: 190px minmax(0, 1fr); }
+
+/* narrower overall total; the three filters always side by side in one row */
+.rv-top { flex-wrap: nowrap; align-items: stretch; }
+.rv-top .rv-total { flex: 0 0 320px; grid-template-columns: auto 1fr; grid-template-areas: "s s" "v g" "v m" "v p" "c c"; padding: 10px 14px; gap: 0 14px; }
+.rv-top .rv-total .rv-progs { grid-area: c; grid-column: 1 / -1; grid-row: auto; display: flex; gap: 6px; margin-top: 7px; }
+.rv-top .rv-total .rv-progs button { flex: 1 1 0; min-width: 0; justify-content: space-between; gap: 8px; }
+.rv-top .rv-filters.top-right { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; align-self: center; }
+.rv-top .rv-filters.top-right label { flex: 1 1 0; min-width: 0; }
+.rv-top .rv-filters.top-right .link { flex: none; white-space: nowrap; }
+@media (max-width: 900px) { .rv-top .rv-total { flex: 0 0 280px; } }
+@media (max-width: 700px) { .rv-top { flex-wrap: wrap; } .rv-top .rv-total, .rv-top .rv-filters.top-right { flex: 1 1 100%; } .rv-top .rv-filters.top-right { flex-wrap: nowrap; } .rv-top .rv-filters.top-right select { font-size: 12px; padding: 6px 6px; } }
+@media (max-width: 480px) { .rv-top .rv-filters.top-right { flex-wrap: wrap; } .rv-top .rv-filters.top-right label { flex: 1 1 100%; } }
