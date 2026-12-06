@@ -57,7 +57,7 @@ const SIGNATURE = [
   'M28 7c-3 14-4 26-14 34-4 3-6-1-2-5 8-8 18-4 26-10 6-5 10-9 16-9 5 0 2 8 8 8s10-12 15-12 1 10 7 10 12-6 20-8',
   'M20 46c24-5 60-6 100-12',
 ]
-function DigitalSig({ date }) {
+function DigitalSig() {
   return (
     <div className="dsig">
       <svg viewBox="0 0 150 52" width="150" height="52" aria-hidden="true">
@@ -103,7 +103,7 @@ function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
         <div className="sig-box">
           <b>{head.name}</b>
           <b>Tadese Sewunet</b>
-          <DigitalSig date={date} />
+          <DigitalSig />
           <span>Admas University · መስቀል ካምፓስ</span>
         </div>
         <Stamp />
