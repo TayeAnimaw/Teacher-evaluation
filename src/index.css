@@ -1112,3 +1112,4 @@ main { padding-top: 14px; }
 .letter-sheet .sum td { font-weight: 700; }
 .letter-head b { color: #000; }
 @media print { .letter-sheet { border: 0; border-top: 0; } }
+.letter-head .letter-meta { align-items: flex-start; text-align: left; }
