@@ -1052,3 +1052,8 @@ main { padding-top: 14px; }
 .letter-sign .dsig-ink { font-size: 19px; white-space: nowrap; }
 .letter-sign > .stamp { align-self: flex-start; margin-top: -40px; }
 @media (max-width: 700px) { .letter-sign .sig-box { flex: 1 1 100%; } .letter-sign > .stamp { margin-top: 0; align-self: center; } }
+/* one column, like a normal letter: head, then dean, all on the left; stamp on the right */
+.letter-sign { display: block; position: relative; margin-top: 28px; }
+.letter-sign .sig-box { display: flex; flex-direction: column; width: 320px; max-width: 100%; margin: 0 0 22px; }
+.letter-sign > .stamp { position: absolute; right: 8px; top: 40px; margin: 0; align-self: auto; width: 160px; height: 160px; transform: rotate(-8deg); }
+@media (max-width: 700px) { .letter-sign > .stamp { position: static; display: block; margin: 0 auto; width: 120px; height: 120px; } }
