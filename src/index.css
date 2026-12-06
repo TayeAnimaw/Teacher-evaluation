@@ -1061,3 +1061,9 @@ main { padding-top: 14px; }
 .letter-sign .sig-box > span:last-child { font-size: 13px; color: #334155; }
 .letter-sign .dsig { min-height: 66px; }
 .letter-sign .sig-box .line { margin: 0 0 4px; }
+
+.letter-sign .sig-box { gap: 2px; width: 380px; }
+.letter-sign .sig-box > span { font-size: 13.5px; color: #1e293b; }
+.letter-sign .sig-box > b { font-size: 14.5px; }
+.letter-sign .dsig { min-height: 0; margin: 6px 0 4px; }
+.letter-sign > .stamp { top: 10px; }

@@ -98,16 +98,11 @@ function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
       <p>Thank you for your work. Please continue to improve on the areas where your score is lower.</p>
       <div className="letter-sign">
         <div className="sig-box">
-          <b>{head.name}</b>
-          <DigitalSig variant={0} date={date} />
-          <span className="line" />
           <span>Department Head, {dept}</span>
-        </div>
-        <div className="sig-box">
+          <b>{head.name}</b>
           <b>Tadese Sewunet</b>
           <DigitalSig variant={1} date={date} />
-          <span className="line" />
-          <span>Meskel Campus Dean, Admas University</span>
+          <span>Admas University · Meskel Campus</span>
         </div>
         <Stamp />
       </div>
