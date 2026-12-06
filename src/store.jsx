@@ -136,7 +136,7 @@ export function StoreProvider({ children }) {
   const validateUser = (u, exceptId) => {
     if (emailTaken(u.email, exceptId)) return 'That email address is already registered.'
     if (access.some((a) => a.username.toLowerCase() === u.email.trim().toLowerCase())) return 'That value is already used as a student username.'
-    if (u.role === 'head' && users.some((x) => x.role === 'head' && x.dept === u.dept && x.id !== exceptId && x.active))
+    if (u.role === 'head' && u.dept && users.some((x) => x.role === 'head' && x.dept === u.dept && x.id !== exceptId && x.active))
       return `${u.dept} already has an active department head. Deactivate or change them first.`
     return ''
   }
@@ -196,6 +196,36 @@ export function StoreProvider({ children }) {
       const err = validateUser(next, id)
       if (err) return err
       set((s) => ({ ...s, users: s.users.map((u) => (u.id === id ? next : u)) }))
+      return ''
+    },
+    // --- department heads (administrator only). A head with no department is "unassigned". ---
+    assignHead(deptName, userId) {
+      const target = users.find((u) => u.id === userId)
+      if (!target || target.role !== 'head') return 'Choose a department head account.'
+      if (target.dept && target.dept !== deptName) return `${target.name} already heads ${target.dept}. Remove them from that department first.`
+      set((s) => ({
+        ...s,
+        users: s.users.map((u) => {
+          if (u.id === userId) return { ...u, dept: deptName, active: true }
+          if (u.role === 'head' && u.dept === deptName) return { ...u, dept: '' }
+          return u
+        }),
+      }))
+      return ''
+    },
+    unassignHead(deptName) {
+      set((s) => ({ ...s, users: s.users.map((u) => (u.role === 'head' && u.dept === deptName ? { ...u, dept: '' } : u)) }))
+    },
+    // Register a brand-new head for a department; any current head becomes unassigned.
+    addHeadFor(deptName, data) {
+      if (!data.name.trim()) return 'Name is required.'
+      const email = data.email.trim().toLowerCase()
+      if (!email) return 'Email is required.'
+      if (emailTaken(email) || access.some((a) => a.username.toLowerCase() === email)) return 'That email address is already registered.'
+      if ((data.password || '').length < 4) return 'The password needs at least 4 characters.'
+      const id = 'u' + Date.now()
+      const rec = { id, role: 'head', name: data.name.trim(), email, phone: data.phone.trim(), password: data.password, dept: deptName, active: true, createdAt: today() }
+      set((s) => ({ ...s, users: [...s.users.map((u) => (u.role === 'head' && u.dept === deptName ? { ...u, dept: '' } : u)), rec] }))
       return ''
     },
     // Self-service: the signed-in staff member edits their own contact details.

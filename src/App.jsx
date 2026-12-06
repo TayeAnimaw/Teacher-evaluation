@@ -1130,16 +1130,20 @@ function TopTen({ dept: fixedDept }) {
 
 function DepartmentCard({ d }) {
   const ask = useConfirm()
-  const { users, units, updateDepartment, deleteDepartment, addUnit, deleteUnit, programs, programName } = useStore()
+  const { users, units, updateDepartment, deleteDepartment, addUnit, deleteUnit, programs, programName, assignHead, unassignHead, addHeadFor, access } = useStore()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState(d.name)
   const [field, setField] = useState('')
   const [unit, setUnit] = useState('')
   const [up, setUp] = useState(programs[0]?.id || '')
   const [msg, setMsg] = useState('')
+  const [pickHead, setPickHead] = useState('')
+  const [nh, setNh] = useState({ name: '', email: '', phone: '', password: '' })
+  const [newHead, setNewHead] = useState(false)
   const members = users.filter((u) => u.dept === d.name)
   const head = members.find((u) => u.role === 'head' && u.active)
   const myUnits = units.filter((u) => u.dept === d.name)
+  const spare = users.filter((u) => u.role === 'head' && !u.dept)
   const nTrainers = members.filter((u) => u.role === 'trainer').length
   const run = (res, after) => { setMsg(res || ''); if (!res && after) after() }
   return (
@@ -1152,6 +1156,32 @@ function DepartmentCard({ d }) {
       </div>
       {open && (
         <div className="dept-body">
+          <h4>Department head</h4>
+          <div className="head-box">
+            {head ? (
+              <div className="head-now"><Avatar name={head.name} size={40} /><span><b>{head.name}</b><small>{head.email} · {head.phone}</small></span>
+                <button className="btn danger" onClick={() => ask(`Remove ${head.name} as head of ${d.name}? They keep their account and can be assigned again.`, { label: 'Remove head' }).then((ok) => ok && unassignHead(d.name))}>Remove head</button></div>
+            ) : <p className="warn">No head is assigned. Department-level approvals and evaluations cannot be done until you assign one.</p>}
+            <div className="inline-form">
+              <select value={pickHead} onChange={(e) => setPickHead(e.target.value)} aria-label="Unassigned head accounts">
+                <option value="">{spare.length ? 'Choose an unassigned head…' : 'No unassigned head accounts'}</option>
+                {spare.map((u) => <option key={u.id} value={u.id}>{u.name} · {u.email}</option>)}
+              </select>
+              <button className="btn" disabled={!pickHead} onClick={() => run(assignHead(d.name, pickHead), () => setPickHead(''))}>{head ? 'Change head to this person' : 'Assign head'}</button>
+              <button className="btn" onClick={() => setNewHead(!newHead)}>{newHead ? 'Cancel' : head ? 'Replace with a new head' : 'Register a new head'}</button>
+            </div>
+            {newHead && (
+              <form className="head-new" onSubmit={(e) => { e.preventDefault(); run(addHeadFor(d.name, nh), () => { setNh({ name: '', email: '', phone: '', password: '' }); setNewHead(false) }) }}>
+                <div className="grid2">
+                  <Field label="Full name"><input value={nh.name} onChange={(e) => setNh({ ...nh, name: e.target.value })} required /></Field>
+                  <Field label="Email address"><input type="email" value={nh.email} onChange={(e) => setNh({ ...nh, email: e.target.value })} required /></Field>
+                  <Field label="Phone number"><input type="tel" pattern="[+0-9 ]{7,}" title="Digits only, e.g. 0911223344" value={nh.phone} onChange={(e) => setNh({ ...nh, phone: e.target.value })} required /></Field>
+                  <Field label="Temporary password"><input minLength={4} value={nh.password} onChange={(e) => setNh({ ...nh, password: e.target.value })} required /></Field>
+                </div>
+                <button className="btn primary">{head ? `Replace ${head.name}` : 'Register and assign'}</button>
+              </form>
+            )}
+          </div>
           <h4>Department name</h4>
           <div className="inline-form">
             <input value={name} onChange={(e) => setName(e.target.value)} />
@@ -1167,14 +1197,24 @@ function DepartmentCard({ d }) {
             <button className="btn">Add field</button>
           </form>
           <h4>Units of competency / courses</h4>
-          <ul className="unit-list">
-            {myUnits.map((u) => <li key={u.id}><span>{u.title} <em className="tag">{programName(u.program)}</em></span><button className="link red" onClick={() => run(deleteUnit(u.id))}>Remove</button></li>)}
-            {!myUnits.length && <li className="muted">None yet. Trainers and students pick from this list.</li>}
-          </ul>
+          <p className="hint">Each unit belongs to this department <b>and</b> to one program. A student login for “program + {d.name}” only sees the units listed under that program.</p>
+          {programs.map((pr) => {
+            const list = myUnits.filter((u) => u.program === pr.id)
+            const login = access.find((a) => a.program === pr.id && a.dept === d.name)
+            return (
+              <div key={pr.id} className="unit-group">
+                <h5>{pr.name} <small>{login ? `student login: ${login.username}${login.enabled ? '' : ' (closed)'}` : 'no student login yet'}</small></h5>
+                <ul className="unit-list">
+                  {list.map((u) => <li key={u.id}><span>{u.title}</span><button className="link red" onClick={() => run(deleteUnit(u.id))}>Remove</button></li>)}
+                  {!list.length && <li className="muted">No {pr.unitLabel?.toLowerCase() || 'unit'}s yet for {pr.name} in this department.</li>}
+                </ul>
+              </div>
+            )
+          })}
           <form className="inline-form" onSubmit={(e) => { e.preventDefault(); run(addUnit(unit, d.name, up), () => setUnit('')) }}>
             <input placeholder="Add unit of competency or course" value={unit} onChange={(e) => setUnit(e.target.value)} />
-            <select value={up} onChange={(e) => setUp(e.target.value)} aria-label="Program">{programs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
-            <button className="btn">Add unit</button>
+            <select value={up} onChange={(e) => setUp(e.target.value)} aria-label="For which program">{programs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+            <button className="btn">Add unit to {programName(up)}</button>
           </form>
           {msg && <p className="error">{msg}</p>}
           <div className="dept-danger">
@@ -1213,7 +1253,19 @@ function Departments() {
         <Kpi icon="list" label="Units of competency" value={units.length} accent="green" />
         <Kpi icon="shield" label="Departments without a head" value={departments.filter((d) => !users.some((u) => u.role === 'head' && u.active && u.dept === d.name)).length} accent="amber" />
       </div>
-      <Panel title="Register a department" sub="Add a new department, then register its head under User management." right={!show && <button className="btn primary" onClick={() => setShow(true)}>+ Register department</button>}>
+      <details className="guide">
+        <summary>How departments, programs, trainers and student logins fit together</summary>
+        <ol>
+          <li><b>Department</b> (ICT, Business and Finance…): the academic unit. It has one head, its trainers and its fields of profession.</li>
+          <li><b>Program</b> (TVET, Degree, Masters…): a level of study with its own criteria. Programs are shared by all departments.</li>
+          <li><b>Units / courses</b> belong to one department <i>and</i> one program, for example ICT · TVET · “Install and configure computer systems”. Add them under Manage below.</li>
+          <li><b>Trainers</b> belong to one department and can teach several programs (set when you register them under User management).</li>
+          <li><b>Student login</b> = one program + one department. Those students can only evaluate trainers of that department who teach that program (Programs &amp; logins).</li>
+          <li><b>Criteria</b> belong to a program, so every department in a program is evaluated with the same checklist (Templates and Assessment criteria).</li>
+        </ol>
+        <p>Suggested order: departments → programs → units per department and program → head and trainers → student logins → criteria.</p>
+      </details>
+      <Panel title="Register a department" sub="Add a new department, then assign its head under Manage." right={!show && <button className="btn primary" onClick={() => setShow(true)}>+ Register department</button>}>
         {show ? (
           <form onSubmit={submit}>
             <div className="grid2">
@@ -1955,7 +2007,7 @@ function Shell({ page, go }) {
             <ProfileMenu />
           </div>
         </header>
-        <main>{views[page]}</main>
+        <main>{user.role === 'head' && !user.dept ? <Panel><Empty icon="building" text="Your account is not assigned to a department yet. Ask the administrator to assign you under Departments." /></Panel> : views[page]}</main>
       </div>
     </div>
   )
