@@ -51,14 +51,18 @@ function Stamp() {
 }
 
 // Digital signature: a handwritten-style scribble (not the typed name) with a "digitally signed" note.
-const SCRIBBLES = [
-  'M4 38c6-22 12-34 18-30s-8 28-2 28 12-22 18-22-4 18 2 18 10-14 16-14 2 10 8 10 12-8 20-14c6-4 10-2 4 4s-14 10-22 10',
-  'M4 30c10-24 20-26 22-16s-10 24-4 24 14-30 22-30 0 24 8 24 12-16 18-16 0 12 10 12 14-6 24-12c8-4 12 0 6 4s-16 8-26 8',
+// A "T. Sewunet"-style signature: big looping T, then a flowing tail and an underline swoosh.
+const SIGNATURE = [
+  'M6 14c10-6 26-9 44-8',
+  'M28 7c-3 14-4 26-14 34-4 3-6-1-2-5 8-8 18-4 26-10 6-5 10-9 16-9 5 0 2 8 8 8s10-12 15-12 1 10 7 10 12-6 20-8',
+  'M20 46c24-5 60-6 100-12',
 ]
-function DigitalSig({ variant = 0, date }) {
+function DigitalSig({ date }) {
   return (
     <div className="dsig">
-      <svg viewBox="0 0 150 48" width="150" height="48" aria-hidden="true"><path d={SCRIBBLES[variant]} fill="none" stroke="#1e3a8a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      <svg viewBox="0 0 150 52" width="150" height="52" aria-hidden="true">
+        {SIGNATURE.map((d, i) => <path key={i} d={d} fill="none" stroke="#1e3a8a" strokeWidth={i === 2 ? 1.4 : 2.2} strokeLinecap="round" strokeLinejoin="round" />)}
+      </svg>
       <small>Digitally signed · {date}</small>
     </div>
   )
@@ -98,10 +102,9 @@ function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
       <p>Thank you for your work. Please continue to improve on the areas where your score is lower.</p>
       <div className="letter-sign">
         <div className="sig-box">
-          <span>Department Head, {dept}</span>
           <b>{head.name}</b>
           <b>Tadese Sewunet</b>
-          <DigitalSig variant={1} date={date} />
+          <DigitalSig date={date} />
           <span>Admas University · መስቀል ካምፓስ</span>
         </div>
         <Stamp />
