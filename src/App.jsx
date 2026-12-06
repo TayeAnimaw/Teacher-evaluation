@@ -1882,7 +1882,11 @@ function ProfileMenu() {
       <button className="avatar-btn" aria-label="Account menu" aria-expanded={open} onClick={() => setOpen(!open)}><Avatar name={user.name} size={38} /></button>
       {open && (
         <div className="menu-pop" role="menu" onMouseLeave={() => setOpen(false)}>
-          <div className="menu-who"><b>{user.name}</b><small>{user.email || ROLE_LABEL[user.role]}</small></div>
+          <div className="menu-who">
+            <b>{user.name}</b>
+            <small>{user.programName ? user.programName + ' ' : ''}{ROLE_LABEL[user.role]}{user.dept ? ` · ${user.dept}` : ''}</small>
+            {user.email && <small>{user.email}</small>}
+          </div>
           {staff && <button role="menuitem" onClick={() => show('profile')}><Icon name="user" size={16} /> My profile</button>}
           {staff && <button role="menuitem" onClick={() => show('password')}><Icon name="shield" size={16} /> Change password</button>}
           <button role="menuitem" onClick={logout}><Icon name="logout" size={16} /> Sign out</button>
@@ -1942,17 +1946,12 @@ function Shell({ page, go }) {
         <nav>
           {nav.map(([k, l, ic]) => <button key={k} className={page === k ? 'on' : ''} onClick={() => go(k)}><Icon name={ic} /> {l}</button>)}
         </nav>
-        <div className="me">
-          <Avatar name={user.name} size={36} />
-          <span><b>{user.name}</b><small>{ROLE_LABEL[user.role]}</small></span>
-        </div>
         <button className="signout" onClick={logout}><Icon name="logout" /> Sign out</button>
       </aside>
       <div className="main">
         <header>
           <div><h1>{cur[1]}</h1><p>{cur[3]}</p></div>
           <div className="head-right">
-            <span className="role-pill">{user.programName ? user.programName + ' ' : ''}{ROLE_LABEL[user.role]}{user.dept ? ` · ${user.dept}` : ''}</span>
             <ProfileMenu />
           </div>
         </header>

@@ -567,3 +567,9 @@ button.source.on { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand
 .btn.danger.solid { background: #dc2626; border-color: #dc2626; color: #fff; }
 .btn.danger.solid:hover { background: #b91c1c; }
 @keyframes pop { from { transform: scale(.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* sign out: plain text link at the bottom of the sidebar */
+aside .signout { margin: 0; padding: 16px 22px 20px; background: none; border: 0; border-top: 1px solid rgba(255,255,255,.1); border-radius: 0; justify-content: flex-start; color: #94a3b8; font-weight: 500; font-size: 14px; }
+aside .signout:hover { background: none; color: #fff; border-color: rgba(255,255,255,.1); }
+aside .signout:hover svg { color: #f87171; }
+.menu-who small { line-height: 1.4; }
