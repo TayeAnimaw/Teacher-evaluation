@@ -742,3 +742,5 @@ main > * { animation: pageIn .45s ease both; }
 .hero-eyebrow { position: static !important; font-size: clamp(30px, 4vw, 48px) !important; font-weight: 800 !important; letter-spacing: .01em; margin: 0 0 6px !important; line-height: 1.1; }
 .home-hero h1 { margin: 0; }
 @media (max-width: 900px) { .hero-eyebrow { font-size: 30px !important; } .home-hero { padding-top: 44px; } }
+@media (min-width: 901px) { .home-hero { padding-top: clamp(130px, 24vh, 210px); } }
+@media (max-width: 900px) { .home-hero { padding-top: 110px; } }
