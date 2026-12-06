@@ -9,8 +9,8 @@ DEPARTMENT HEADS
   Business and Finance     head.bf@demo.edu      demo
 
 TRAINERS (password for all: demo)
-  trainer1@demo.edu    Eskadmas Melaku   ICT                    Full-time   TVET, Degree   (showcase trainer)
-  trainer2@demo.edu    Taye A            ICT                    Part-time   TVET           (top performer)
+  trainer1@demo.edu    Eskadmas Melaku   ICT                    Full-time   TVET, Degree
+  trainer2@demo.edu    Taye A            ICT                    Part-time   TVET, Degree   (showcase trainer, top performer)
   trainer3@demo.edu    Teshale           Business and Finance   Full-time   TVET, Degree
   trainer4@demo.edu    Shegaw            Business and Finance   Full-time   TVET
   trainer5@demo.edu    Gashaw            Business and Finance   Part-time   TVET
@@ -31,12 +31,12 @@ A student can only evaluate trainers of the program and department of their logi
   masters-ict    masters-ict-2026
   masters-bf     masters-bf-2026
 
-SHOWCASE DATA: Eskadmas Melaku (trainer1)
+SHOWCASE DATA: Taye A (trainer2@demo.edu)
   Students: 15 TVET (12 approved, 3 pending) and 10 Degree (8 approved, 2 pending)
   Department head (ICT): 1 TVET and 1 Degree evaluation
   Self: TVET (pending approval) and Degree (approved)
   Academic year 2026 - 2027, semester I
-  Overall result is about 3.99 / 5 (Good)
+  Overall result is about 4.73 / 5 (Excellent), rank 1 in the Top 10
 
 NOTES
 The admin manages student logins under Programs & logins, and the checklists under Assessment criteria.
