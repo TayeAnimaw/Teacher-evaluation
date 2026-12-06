@@ -549,7 +549,7 @@ button.source.on { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand
 /* review polish */
 .notice.err { background: #fee2e2; border-color: #fecaca; color: #b91c1c; }
 .review-card summary::after { content: 'Review ›'; margin-left: 12px; color: var(--brand); font-weight: 600; font-size: 13px; white-space: nowrap; }
-.review-card[open] summary::after { content: 'Close ˄'; }
+.review-card[open] summary::after { content: 'Close'; }
 .panel form > .hint + .btn, .panel form > .error + .btn { margin-top: 10px; }
 .panel form > .hint { margin: 10px 0 14px; }
 .tabs-row { margin-bottom: 18px; }

@@ -1434,8 +1434,8 @@ Password: ${a.password}`
   )
 }
 
-function CriteriaRow({ c, i, n }) {
-  const { updateCriterion, deleteCriterion, moveCriterion } = useStore()
+function CriteriaRow({ c, i }) {
+  const { updateCriterion, deleteCriterion } = useStore()
   const [edit, setEdit] = useState(false)
   const [text, setText] = useState(c.text)
   const [group, setGroup] = useState(c.group)
@@ -1456,8 +1456,6 @@ function CriteriaRow({ c, i, n }) {
       <span className="q-no">{i + 1}</span>
       <span className="crit-text">{c.text}</span>
       <span className="crit-actions">
-        <button className="link" disabled={i === 0} onClick={() => moveCriterion(c.id, -1)} aria-label="Move up">↑</button>
-        <button className="link" disabled={i === n - 1} onClick={() => moveCriterion(c.id, 1)} aria-label="Move down">↓</button>
         <button className="link" onClick={() => setEdit(true)}>Edit</button>
         <button className="link red" onClick={() => confirm('Remove this criterion?') && deleteCriterion(c.id)}>Remove</button>
       </span>
@@ -1465,7 +1463,7 @@ function CriteriaRow({ c, i, n }) {
   )
 }
 
-function TemplateItem({ tpl, type, item, i, n }) {
+function TemplateItem({ tpl, type, item, i }) {
   const { editTemplateItems } = useStore()
   const [edit, setEdit] = useState(false)
   const [group, setGroup] = useState(item[0])
@@ -1487,8 +1485,6 @@ function TemplateItem({ tpl, type, item, i, n }) {
       <span className="q-no">{i + 1}</span>
       <span className="crit-text">{item[0] && <em className="crit-group">{item[0]} · </em>}{item[1]}</span>
       <span className="crit-actions">
-        <button className="link" disabled={i === 0} onClick={() => editTemplateItems(tpl.id, type, 'move', { index: i, dir: -1 })} aria-label="Move up">↑</button>
-        <button className="link" disabled={i === n - 1} onClick={() => editTemplateItems(tpl.id, type, 'move', { index: i, dir: 1 })} aria-label="Move down">↓</button>
         <button className="link" onClick={() => setEdit(true)}>Edit</button>
         <button className="link red" onClick={() => confirm('Remove this statement from the template?') && editTemplateItems(tpl.id, type, 'remove', { index: i })}>Remove</button>
       </span>
@@ -1550,7 +1546,7 @@ function TemplatesPage() {
           </div>
           <Search value={q} onChange={setQ} placeholder={`Search ${typeLabel.toLowerCase()} statements…`} />
           <div className="crit-list">
-            {items.map((it, i) => (hit(q, it[0], it[1]) ? <TemplateItem key={tpl.id + type + i + it[1]} tpl={tpl} type={type} item={it} i={i} n={items.length} /> : null))}
+            {items.map((it, i) => (hit(q, it[0], it[1]) ? <TemplateItem key={tpl.id + type + i + it[1]} tpl={tpl} type={type} item={it} i={i} /> : null))}
             {!items.length && <Empty icon="list" text="No statements yet. Add the first one below." />}
           </div>
           <form className="crit-add" onSubmit={(e) => { e.preventDefault(); const r = editTemplateItems(tpl.id, type, 'add', { group, text }); setErr(r); if (!r) setText('') }}>
@@ -1625,7 +1621,7 @@ function CriteriaPage() {
         {groupItems(visible).map(({ g, items }) => (
           <div key={g || 'x'}>
             {g && <h4 className="qgroup-title">{g}</h4>}
-            {items.map((c) => <CriteriaRow key={c.id + c.text} c={c} i={list.indexOf(c)} n={list.length} />)}
+            {items.map((c) => <CriteriaRow key={c.id + c.text} c={c} i={list.indexOf(c)} />)}
           </div>
         ))}
         {list.length > 0 && !visible.length && <Empty icon="list" text="No criteria match your search." />}
