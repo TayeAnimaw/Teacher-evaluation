@@ -29,6 +29,7 @@ function trainerScores(id, { studentEvals, deptEvals, selfEvals }) {
   return out
 }
 
+const empLabel = (v) => (v === 'Fulltime' ? 'Full-time' : v || '—')
 const hit = (q, ...parts) => !q.trim() || parts.flat().join(' ').toLowerCase().includes(q.trim().toLowerCase())
 
 function Search({ value, onChange, placeholder = 'Search…' }) {
@@ -299,6 +300,7 @@ function Login({ onBack }) {
 /* ---------- trainer ---------- */
 
 function SelfEvalForm() {
+  const [dupErr, setDupErr] = useState('')
   const { user, addSelfEval, units: allUnits, fieldsOf, programs, criteriaOf } = useStore()
   const me = user
   const myPrograms = programs.filter((p) => (me.programs || []).includes(p.id))
@@ -319,15 +321,18 @@ function SelfEvalForm() {
     <form onSubmit={(e) => {
       e.preventDefault()
       if (!total || answered < total) return
-      addSelfEval({ trainerId: me.id, ...f, ratings: Object.fromEntries(criteria.map((c) => [c.id, f.ratings[c.id]])) })
+      const r = addSelfEval({ trainerId: me.id, ...f, ratings: Object.fromEntries(criteria.map((c) => [c.id, f.ratings[c.id]])) })
+      if (r) { setDupErr(r); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
+      setDupErr('')
       setDone(true)
     }}>
+      {dupErr && <div className="notice err">{dupErr}</div>}
       {f.program && total > 0 && <Progress done={answered} total={total} />}
       <Panel title="1 · Trainer profile" sub="Your details are filled in from your account.">
         <div className="profile">
           <Avatar name={me.name} size={56} />
           <div><h3>{me.name}</h3><p className="muted">{me.email}{me.phone ? ` · ${me.phone}` : ''}</p>
-            <p className="tags"><span>{me.dept}</span><span>{me.employment}</span><span>{me.sex}</span></p></div>
+            <p className="tags"><span>{me.dept}</span><span>{empLabel(me.employment)}</span><span>{me.sex}</span></p></div>
         </div>
         <div className="grid2">
           <Field label="Program"><Select value={f.program} onChange={(v) => setF((s) => ({ ...s, program: v, unitId: '', ratings: {} }))} options={myPrograms.map((p) => [p.id, p.name])} /></Field>
@@ -608,11 +613,11 @@ function TrainersPage() {
         <Search value={q} onChange={setQ} placeholder="Search by name, phone, email…" />
         {!user.dept && <Pick value={dept} onChange={setDept} all="All departments" options={deptNames} />}
         <Pick value={pg} onChange={setPg} all="All programs" options={programs.map((p) => [p.id, p.name])} />
-        <Pick value={emp} onChange={setEmp} all="Full-time and part-time" options={['Fulltime', 'Part-time']} />
+        <Pick value={emp} onChange={setEmp} all="Full-time and part-time" options={[['Fulltime', 'Full-time'], ['Part-time', 'Part-time']]} />
         <ClearBtn active={q || dept || pg || emp} onClick={() => { setQ(''); setDept(''); setPg(''); setEmp('') }} />
       </div>
       <Panel title={`Trainers${scope ? ' · ' + scope : ''}`} sub="Average scores from students, the department and the trainer. Click a row to see the full evaluations." flush>
-        <table className="table">
+        <div className="table-wrap"><table className="table">
           <thead><tr><th>Trainer</th><th>Department</th><th>Programs</th><th>Status</th><th>Students</th><th>Department</th><th>Self</th><th>Overall</th><th /></tr></thead>
           <tbody>
             {rows.map(({ t, sc }) => (
@@ -620,14 +625,14 @@ function TrainersPage() {
                 <td><div className="person"><Avatar name={t.name} size={32} /><span><b>{t.name}</b><small>{t.phone}</small></span></div></td>
                 <td>{t.dept}</td>
                 <td>{(t.programs || []).map(programName).join(', ') || '—'}</td>
-                <td>{t.employment || '—'}</td>
+                <td>{empLabel(t.employment)}</td>
                 <td><Score v={sc.student.v} /></td><td><Score v={sc.dept.v} /></td><td><Score v={sc.self.v} /></td>
                 <td><Score v={sc.overall} /></td>
                 <td><EyeBtn onClick={() => setOpen(t.id)} /></td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
         {!rows.length && <Empty icon="users" text="No trainers match." />}
       </Panel>
       {cur && (
@@ -641,7 +646,7 @@ function TrainersPage() {
                   <h3>{cur.name}</h3>
                   <span className="chip">{cur.dept}</span>
                   <ul>
-                    {[['Programs', (cur.programs || []).map(programName).join(', ')], ['Employment', cur.employment], ['Sex', cur.sex], ['Email', cur.email], ['Phone', cur.phone]]
+                    {[['Programs', (cur.programs || []).map(programName).join(', ')], ['Employment', empLabel(cur.employment)], ['Sex', cur.sex], ['Email', cur.email], ['Phone', cur.phone]]
                       .map(([k, v]) => <li key={k}><small>{k}</small><span>{v || '—'}</span></li>)}
                   </ul>
                 </div>
@@ -770,6 +775,7 @@ function Approvals() {
 /* ---------- dashboards ---------- */
 
 function DeptEvalPage() {
+  const [dupErr, setDupErr] = useState('')
   const { user, trainers, deptEvals, addDeptEval, trainerName, programs, criteriaOf, programName } = useStore()
   const mine = trainers.filter((t) => t.active && t.dept === user.dept)
   const blank = { trainerId: '', program: '', year: '', semester: '', ratings: {}, comment: '' }
@@ -791,9 +797,12 @@ function DeptEvalPage() {
       <form onSubmit={(e) => {
         e.preventDefault()
         if (!total || answered < total) return
-        addDeptEval({ ...f, headId: user.id, ratings: Object.fromEntries(criteria.map((c) => [c.id, f.ratings[c.id]])) })
+        const r = addDeptEval({ ...f, headId: user.id, ratings: Object.fromEntries(criteria.map((c) => [c.id, f.ratings[c.id]])) })
+        if (r) { setDupErr(r); setSaved(false); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
+        setDupErr('')
         setF(blank); setSaved(true)
       }}>
+        {dupErr && <div className="notice err">{dupErr}</div>}
         {saved && <div className="notice ok"><Icon name="check" size={18} /> Evaluation saved. The trainer can now see it in their results.</div>}
         {total > 0 && <Progress done={answered} total={total} />}
         <Panel title="1 · Who are you evaluating?" sub={`Trainers in the ${user.dept} department.`}>
@@ -1019,7 +1028,7 @@ function Dashboard({ dept }) {
             {shown.map((r) => (
               <tr key={r.t.id}>
                 <td>{person(r)}</td>
-                <td>{r.t.employment || '—'}</td>
+                <td>{empLabel(r.t.employment)}</td>
                 <td>{r.n}</td>
                 <td><Score v={r.sc.student.v} /></td><td><Score v={r.sc.dept.v} /></td><td><Score v={r.sc.self.v} /></td>
                 <td><div className="inline-meter"><Meter v={r.sc.overall} /><Score v={r.sc.overall} /></div></td>
@@ -1035,21 +1044,19 @@ function Dashboard({ dept }) {
 }
 
 function TopTen({ dept: fixedDept }) {
-  const { studentEvals, selfEvals, trainers: all, deptNames, programs } = useStore()
+  const { studentEvals, selfEvals, deptEvals, trainers: all, deptNames, programs } = useStore()
   const [pg, setPg] = useState('')
   const [dept, setDept] = useState(fixedDept || '')
   const [q, setQ] = useState('')
   const [year, setYear] = useState('')
   const [sem, setSem] = useState('')
   const inScope = (e) => (!year || e.year === year) && (!sem || e.semester === sem) && (!pg || e.program === pg)
+  // Ranked by the overall result (students, department and approved self evaluation, weighted).
+  const S = studentEvals.filter(inScope), D = deptEvals.filter(inScope), SE = selfEvals.filter(inScope)
   const ranked = all
     .filter((t) => t.active && (!dept || t.dept === dept))
-    .map((t) => {
-      const sv = studentEvals.filter((e) => e.trainerId === t.id && inScope(e))
-      const se = selfEvals.filter((e) => e.trainerId === t.id && e.status === 'approved' && inScope(e))
-      return { t, n: sv.length, score: mean(sv.map((e) => avg(e.ratings))), self: mean(se.map((e) => avg(e.ratings))) }
-    })
-    .filter((r) => r.n > 0)
+    .map((t) => { const sc = trainerScores(t.id, { studentEvals: S, deptEvals: D, selfEvals: SE }); return { t, sc, n: sc.student.n, score: sc.overall } })
+    .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || b.n - a.n)
     .slice(0, 10)
   const view = ranked.map((r, i) => ({ r, i })).filter(({ r }) => hit(q, r.t.name, r.t.phone || '', r.t.dept))
@@ -1057,8 +1064,8 @@ function TopTen({ dept: fixedDept }) {
   const medal = ['gold', 'silver', 'bronze']
 
   const exportCsv = () => {
-    const lines = [['Rank', 'Trainer', 'Department', 'Responses', 'Student rating', 'Approved self rating'],
-      ...ranked.map((r, i) => [i + 1, r.t.name, r.t.dept, r.n, r.score.toFixed(2), r.self ? r.self.toFixed(2) : ''])]
+    const lines = [['Rank', 'Trainer', 'Department', 'Student responses', 'Students', 'Department', 'Self (approved)', 'Overall'],
+      ...ranked.map((r, i) => [i + 1, r.t.name, r.t.dept, r.n, r.sc.student.v.toFixed(2), r.sc.dept.v.toFixed(2), r.sc.self.v ? r.sc.self.v.toFixed(2) : '', r.score.toFixed(2)])]
     const blob = new Blob([lines.map((l) => l.map((c) => `"${c}"`).join(',')).join('\n')], { type: 'text/csv' })
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'top-10-trainers.csv' })
     a.click()
@@ -1089,23 +1096,23 @@ function TopTen({ dept: fixedDept }) {
                   <h3>{r.t.name}</h3>
                   <small>{r.t.dept}</small>
                   <div className="pod-score">{r.score.toFixed(2)}<span> / 5</span></div>
-                  <small>{r.n} evaluation{r.n === 1 ? '' : 's'}</small>
+                  <small>{r.n} student response{r.n === 1 ? '' : 's'}</small>
                 </div>
               )
             })}
           </div>
-          <Panel title="Top 10 rated trainers" sub="Ranked by average trainee rating." flush>
+          <Panel title="Top 10 rated trainers" sub={`Ranked by overall result: students ${WEIGHTS.student}%, department ${WEIGHTS.dept}%, approved self ${WEIGHTS.self}%.`} flush>
             <div className="table-wrap"><table className="table">
-              <thead><tr><th>Rank</th><th>Trainer</th><th>Department</th><th>Evaluations</th><th>Trainee rating</th><th>Approved self-rating</th></tr></thead>
+              <thead><tr><th>Rank</th><th>Trainer</th><th>Department</th><th>Responses</th><th>Students</th><th>Department</th><th>Self</th><th>Overall</th></tr></thead>
               <tbody>
                 {view.map(({ r, i }) => (
                   <tr key={r.t.id}>
                     <td><span className={'rank-n ' + (medal[i] || 'plain')}>{i + 1}</span></td>
-                    <td><div className="person"><Avatar name={r.t.name} /><span><b>{r.t.name}</b><small>{r.t.employment}</small></span></div></td>
+                    <td><div className="person"><Avatar name={r.t.name} /><span><b>{r.t.name}</b><small>{empLabel(r.t.employment)}</small></span></div></td>
                     <td>{r.t.dept}</td>
                     <td>{r.n}</td>
+                    <td><Score v={r.sc.student.v} /></td><td><Score v={r.sc.dept.v} /></td><td><Score v={r.sc.self.v} /></td>
                     <td><div className="inline-meter"><Meter v={r.score} /><Score v={r.score} /></div></td>
-                    <td><Score v={r.self} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -1770,7 +1777,7 @@ Email: ${view.email}
 Password: ${view.password}`}
           rows={[
             ['Role', ROLE_LABEL[view.role]], ['Email', view.email], ['Phone', view.phone], ['Department', view.dept || 'All departments'],
-            ...(view.role === 'trainer' ? [['Programs', (view.programs || []).map((id) => programName(id)).join(', ')], ['Employment', view.employment], ['Sex', view.sex]] : []),
+            ...(view.role === 'trainer' ? [['Programs', (view.programs || []).map((id) => programName(id)).join(', ')], ['Employment', empLabel(view.employment)], ['Sex', view.sex]] : []),
             ['Registered', view.createdAt], ['Status', view.active ? 'Active' : 'Inactive'],
           ]}
           secret={['Password', view.password]} />
@@ -1872,8 +1879,8 @@ function ProfileMenu() {
 }
 
 const NAV = {
-  admin: [['dash', 'Dashboard', 'dashboard', 'Institution-wide trainer performance'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers by trainee feedback'], ['trainers', 'Trainers', 'users', 'Every trainer with average scores and full evaluations'], ['depts', 'Departments', 'building', 'Register departments, fields of profession and units of competency'], ['programs', 'Programs & logins', 'shield', 'Degree, Masters, TVET and the student login for each department'], ['templates', 'Templates', 'list', 'Reusable checklists to load into any program'], ['criteria', 'Assessment criteria', 'check', 'Pick a program and prepare its checklists'], ['users', 'User management', 'users', 'Register and manage trainers, department heads and administrators'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
-  head: [['approve', 'Approvals', 'check', 'Review trainer self-evaluations'], ['deptEval', 'Evaluate trainers', 'edit', 'Give your department’s evaluation of each trainer'], ['dash', 'Department dashboard', 'dashboard', 'Performance of your department’s trainers'], ['top', 'Top 10 trainers', 'star', 'Highest rated trainers in your department'], ['trainers', 'Trainers', 'users', 'Your trainers with average scores and full evaluations'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
+  admin: [['dash', 'Dashboard', 'dashboard', 'Institution-wide trainer performance'], ['top', 'Top 10 trainers', 'star', 'Best overall results: students, department and self'], ['trainers', 'Trainers', 'users', 'Every trainer with average scores and full evaluations'], ['depts', 'Departments', 'building', 'Register departments, fields of profession and units of competency'], ['programs', 'Programs & logins', 'shield', 'Degree, Masters, TVET and the student login for each department'], ['templates', 'Templates', 'list', 'Reusable checklists to load into any program'], ['criteria', 'Assessment criteria', 'check', 'Pick a program and prepare its checklists'], ['users', 'User management', 'users', 'Register and manage trainers, department heads and administrators'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
+  head: [['approve', 'Approvals', 'check', 'Review trainer self-evaluations'], ['deptEval', 'Evaluate trainers', 'edit', 'Give your department’s evaluation of each trainer'], ['dash', 'Department dashboard', 'dashboard', 'Performance of your department’s trainers'], ['top', 'Top 10 trainers', 'star', 'Best overall results in your department'], ['trainers', 'Trainers', 'users', 'Your trainers with average scores and full evaluations'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
   student: [['eval', 'Evaluate a trainer', 'edit', 'Share anonymous feedback on your trainer']],
   trainer: [['self', 'Self evaluation', 'edit', 'Assess your own training delivery'], ['mine', 'My submissions', 'list', 'Track approval status'], ['letters', 'My result letter', 'list', 'View and download the letter with your evaluation result'], ['results', 'My results', 'chart', 'What trainees say about your training']],
 }

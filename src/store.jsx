@@ -436,15 +436,22 @@ export function StoreProvider({ children }) {
     },
 
     // --- evaluations ---
+    // These return an error string (or '') so a trainer or head cannot submit the same evaluation twice.
     addSelfEval(e) {
+      if (state.selfEvals.some((x) => x.trainerId === e.trainerId && x.program === e.program && x.unitId === e.unitId && x.year === e.year && x.semester === e.semester && x.status !== 'rejected'))
+        return 'You already submitted a self-evaluation for this course and period. See My submissions.'
       set((s) => ({ ...s, selfEvals: [{ ...e, id: 'se' + Date.now(), status: 'pending', headNote: '', date: today() }, ...s.selfEvals] }))
+      return ''
     },
     addStudentEval(e) {
       // Anonymous: no user id is stored with a student response.
       set((s) => ({ ...s, studentEvals: [{ ...e, id: 'sv' + Date.now() + Math.random().toString(36).slice(2, 6), date: today(), status: 'pending' }, ...s.studentEvals] }))
     },
     addDeptEval(e) {
+      if (state.deptEvals.some((x) => x.trainerId === e.trainerId && x.program === e.program && x.year === e.year && x.semester === e.semester))
+        return 'This trainer already has a department evaluation for that program and period. Ask an administrator to edit it.'
       set((s) => ({ ...s, deptEvals: [{ ...e, id: 'de' + Date.now(), date: today() }, ...s.deptEvals] }))
+      return ''
     },
     // Administrator corrections. kind: 'student' | 'dept' | 'self'.
     updateEvaluation(kind, id, patch) {

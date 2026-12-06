@@ -95,8 +95,8 @@ export default function LettersPage({ own = false }) {
           <select value={semester} onChange={(e) => setSemester(e.target.value)} aria-label="Semester"><option value="">All semesters</option>{SEMESTERS.map((s) => <option key={s}>{s}</option>)}</select>
           <button className="btn" disabled={!rows.length} onClick={() => { setPick('all'); setPreview(false); setTimeout(() => window.print(), 50) }}>{own ? "Download my letter (PDF)" : "Download all (PDF)"}</button>
         </div>
-        <table className="table">
-          <thead><tr><th>Trainer</th><th>Department</th><th>Student</th><th>Department</th><th>Overall</th><th>{own ? 'Result letter' : 'Letter'}</th></tr></thead>
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>Trainer</th><th>Department</th><th>Student</th><th>Department</th><th>Letter score</th><th>{own ? 'Result letter' : 'Letter'}</th></tr></thead>
           <tbody>
             {rows.map(({ t, s }) => (
               <tr key={t.id}>
@@ -109,7 +109,7 @@ export default function LettersPage({ own = false }) {
             ))}
             {!rows.length && <tr><td colSpan="6">No trainers match.</td></tr>}
           </tbody>
-        </table>
+        </table></div>
         <p className="hint no-print">“Download PDF” opens the print dialog — choose “Save as PDF” as the destination.</p>
       </div>
       {pick && preview && (
