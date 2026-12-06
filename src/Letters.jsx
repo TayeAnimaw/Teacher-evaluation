@@ -76,12 +76,12 @@ function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
         <img src="/admas-logo.png" alt="" width="84" height="84" />
         <div>
           <b>አድማስ ዩኒቨርሲቲ · Admas University</b>
-          <span>Mesqel Campus · {dept || 'Department'}</span>
+          <span>መስቀል ካምፓስ · {dept || 'Department'}</span>
         </div>
       </div>
       <div className="letter-meta"><span>ቀን፡ {date}</span><span>Date: {date}</span></div>
-      <p><b>ለ፡ {trainer.name}</b> (To: {trainer.name})<br />{trainer.dept} department</p>
-      <p><b>ጉዳዩ፡- የግምገማ ውጤት ስለማሳወቅ</b><br />Subject: Notification of evaluation result</p>
+      <p><b>ለ፡ {trainer.name}</b><br />{trainer.dept} department</p>
+      <p><b>ጉዳዩ፡- <u>የግምገማ ውጤት ስለማሳወቅ</u></b><br />Subject: Notification of evaluation result</p>
       <p>
         {year || 'All years'}{semester ? `, semester ${semester}` : ''} — your performance was evaluated by your students, by your department head and by yourself (self-evaluation). The result is shown below.
         The overall score is the weighted average of the available scores (students 50%, department 30%, self 20%) on a scale of 1–5. Only approved evaluations are counted.
@@ -102,7 +102,7 @@ function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
           <b>{head.name}</b>
           <b>Tadese Sewunet</b>
           <DigitalSig variant={1} date={date} />
-          <span>Admas University · Meskel Campus</span>
+          <span>Admas University · መስቀል ካምፓስ</span>
         </div>
         <Stamp />
       </div>

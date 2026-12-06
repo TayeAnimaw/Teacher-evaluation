@@ -1067,3 +1067,6 @@ main { padding-top: 14px; }
 .letter-sign .sig-box > b { font-size: 14.5px; }
 .letter-sign .dsig { min-height: 0; margin: 6px 0 4px; }
 .letter-sign > .stamp { top: 10px; }
+
+.letter-head { border-bottom: 0; padding-bottom: 0; }
+.letter-sheet u { text-decoration: underline; text-underline-offset: 3px; }
