@@ -1098,3 +1098,8 @@ main { padding-top: 14px; }
   .letter-sign > .stamp { width: 130px; height: 130px; top: 0; }
   .letter-cc { margin-top: 10px; font-size: 11px; }
 }
+
+/* reference no. and date together, top right of the letterhead */
+.letter-head .letter-meta { margin: 0 0 0 auto; align-self: flex-start; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; line-height: 1.4; color: #1e293b; text-align: right; }
+.letter-head .letter-meta span { font-size: 13px; color: #1e293b; }
+@media (max-width: 600px) { .letter-head { flex-wrap: wrap; } .letter-head .letter-meta { flex: 1 1 100%; align-items: flex-start; text-align: left; } }

@@ -74,7 +74,8 @@ const f2 = (v) => (v ? v.toFixed(2) : '—')
 // The evaluation result notification sent to a trainer (Admas University letter layout).
 function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
   // Sample reference number: ADU/MC/<department>/<trainer no.>/<year>
-  const code = (dept || trainer.dept || '').split(/\s+/).map((w) => w[0]).join('').toUpperCase() || 'GEN'
+  const words = (dept || trainer.dept || '').split(/\s+/).filter(Boolean)
+  const code = (words.length === 1 ? words[0].slice(0, 4) : words.map((w) => w[0]).join('')).toUpperCase() || 'GEN'
   const refNo = `ADU/MC/${code}/${String(trainer.id).replace(/\D/g, '').padStart(3, '0')}/${date.slice(-4)}`
   return (
     <section className="letter-sheet">
@@ -84,8 +85,8 @@ function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
           <b>አድማስ ዩኒቨርሲቲ · Admas University</b>
           <span>መስቀል ካምፓስ · {dept || 'Department'}</span>
         </div>
+        <div className="letter-meta"><span>ቁጥር፡ {refNo}</span><span>ቀን፡ {date}</span></div>
       </div>
-      <div className="letter-meta"><span>ቁጥር፡ {refNo}</span><span>ቀን፡ {date}</span></div>
       <p><b>ለ፡ {trainer.name}</b><br />{trainer.dept} department</p>
       <p><b>ጉዳዩ፡- <u>የግምገማ ውጤት ስለማሳወቅ</u></b><br />Subject: Notification of evaluation result</p>
       <p>
