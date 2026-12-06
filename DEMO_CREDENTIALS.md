@@ -2,52 +2,42 @@ DEMO CREDENTIALS
 (Prototype only. Data is stored in the browser. Sign in at /login)
 
 ADMINISTRATOR
-Email: admin@demo.edu
-Password: demo
+  admin@demo.edu                demo
 
-DEPARTMENT HEAD - ICT
-Email: head.ict@demo.edu
-Password: demo
+DEPARTMENT HEADS
+  ICT                      head.ict@demo.edu     demo
+  Business and Finance     head.bf@demo.edu      demo
 
-DEPARTMENT HEAD - BUSINESS AND FINANCE
-Email: head.bf@demo.edu
-Password: demo
+TRAINERS (password for all: demo)
+  trainer1@demo.edu    Eskadmas Melaku   ICT                    Full-time   TVET, Degree   (showcase trainer)
+  trainer2@demo.edu    Taye A            ICT                    Part-time   TVET           (top performer)
+  trainer3@demo.edu    Teshale           Business and Finance   Full-time   TVET, Degree
+  trainer4@demo.edu    Shegaw            Business and Finance   Full-time   TVET
+  trainer5@demo.edu    Gashaw            Business and Finance   Part-time   TVET
+  trainer6@demo.edu    Yosef             ICT                    Full-time   TVET, Degree, Masters
+  trainer7@demo.edu    Demelash          ICT                    Full-time   TVET, Degree
+  trainer8@demo.edu    Sisay             Business and Finance   Full-time   TVET, Masters
+  trainer9@demo.edu    Tesfaye           ICT                    Part-time   TVET
+  trainer10@demo.edu   Mulugeta          Business and Finance   Full-time   TVET, Degree
+  trainer11@demo.edu   Getachew          ICT                    Full-time   TVET, Degree, Masters
+  trainer12@demo.edu   Bekele            Business and Finance   Part-time   TVET
 
-TRAINER - ICT
-Email: trainer1@demo.edu
-Password: demo
-
-TRAINER - BUSINESS AND FINANCE
-Email: trainer3@demo.edu
-Password: demo
-
-STUDENT LOGINS (one shared login per program and department)
+STUDENT LOGINS (one shared login per program and department; password is <username>-2026)
 A student can only evaluate trainers of the program and department of their login.
+  tvet-ict       tvet-ict-2026
+  tvet-bf        tvet-bf-2026
+  degree-ict     degree-ict-2026
+  degree-bf      degree-bf-2026
+  masters-ict    masters-ict-2026
+  masters-bf     masters-bf-2026
 
-TVET - ICT
-Username: tvet-ict
-Password: tvet-ict-2026
-
-TVET - Business and Finance
-Username: tvet-bf
-Password: tvet-bf-2026
-
-Degree - ICT
-Username: degree-ict
-Password: degree-ict-2026
-
-Degree - Business and Finance
-Username: degree-bf
-Password: degree-bf-2026
-
-Masters - ICT
-Username: masters-ict
-Password: masters-ict-2026
-
-Masters - Business and Finance
-Username: masters-bf
-Password: masters-bf-2026
+SHOWCASE DATA: Eskadmas Melaku (trainer1)
+  Students: 15 TVET (12 approved, 3 pending) and 10 Degree (8 approved, 2 pending)
+  Department head (ICT): 1 TVET and 1 Degree evaluation
+  Self: TVET (pending approval) and Degree (approved)
+  Academic year 2026 - 2027, semester I
+  Overall result is about 3.99 / 5 (Good)
 
 NOTES
-Other trainers: trainer2@demo.edu to trainer12@demo.edu, password demo.
 The admin manages student logins under Programs & logins, and the checklists under Assessment criteria.
+Reset the sample data any time with the admin's reset button on the dashboard.
