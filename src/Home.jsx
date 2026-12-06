@@ -64,7 +64,7 @@ export default function Home({ onLogin }) {
   const [paused, setPaused] = useState(false)
   useEffect(() => {
     if (paused) return
-    const t = setTimeout(() => setSlide((n) => (n + 1) % SLIDES.length), 7000)
+    const t = setTimeout(() => setSlide((n) => (n + 1) % SLIDES.length), 4500)
     return () => clearTimeout(t)
   }, [slide, paused])
   const cur = SLIDES[slide]

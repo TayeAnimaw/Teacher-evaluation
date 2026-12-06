@@ -652,8 +652,8 @@ main > * { animation: pageIn .45s ease both; }
 /* ---------- full-page hero slideshow ---------- */
 .home-hero { position: relative; display: flex; align-items: center; min-height: min(86vh, 760px); padding: 80px 6vw 120px; background: #0b1b34; animation: none; overflow: hidden; color: #fff; }
 .hero-slides, .hero-slide, .hero-shade { position: absolute; inset: 0; }
-.hero-slide { background-size: cover; background-position: center; opacity: 0; transform: scale(1.02); transition: opacity 1.4s ease; }
-.hero-slide.on { opacity: 1; animation: kenburns 9s ease-out forwards; }
+.hero-slide { background-size: cover; background-position: center; opacity: 0; transform: scale(1.02); transition: opacity 1s ease; }
+.hero-slide.on { opacity: 1; animation: kenburns 6s ease-out forwards; }
 @keyframes kenburns { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.12) translate(-1.5%, -1%); } }
 .hero-shade { background: linear-gradient(90deg, rgba(6,18,40,.88) 0%, rgba(6,18,40,.62) 48%, rgba(6,18,40,.22) 100%), linear-gradient(0deg, rgba(6,18,40,.65), transparent 40%); }
 .home-hero-text { position: relative; z-index: 2; max-width: 640px; animation: pageIn .9s ease both; }
