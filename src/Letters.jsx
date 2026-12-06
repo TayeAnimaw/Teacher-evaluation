@@ -117,6 +117,15 @@ function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
   )
 }
 
+// The browser names the saved PDF after the page title, so use the trainer's name while printing.
+function printAs(title) {
+  const old = document.title
+  document.title = title
+  const restore = () => { document.title = old; window.removeEventListener('afterprint', restore) }
+  window.addEventListener('afterprint', restore)
+  window.print()
+}
+
 export default function LettersPage({ own = false }) {
   const store = useStore()
   const { user, trainers } = store
@@ -142,7 +151,7 @@ export default function LettersPage({ own = false }) {
           {!own && !dept && <select value={dsel} onChange={(e) => setDsel(e.target.value)} aria-label="Department"><option value="">All departments</option>{store.deptNames.map((d) => <option key={d}>{d}</option>)}</select>}
           <select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year"><option value="">All years</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</select>
           <select value={semester} onChange={(e) => setSemester(e.target.value)} aria-label="Semester"><option value="">All semesters</option>{SEMESTERS.map((s) => <option key={s}>{s}</option>)}</select>
-          <button className="btn" disabled={!rows.length} onClick={() => { setPick('all'); setPreview(false); setTimeout(() => window.print(), 50) }}>{own ? "Download my letter (PDF)" : "Download all (PDF)"}</button>
+          <button className="btn" disabled={!rows.length} onClick={() => { setPick('all'); setPreview(false); setTimeout(() => printAs(own && rows[0] ? `${rows[0].t.name} - Result letter` : 'Result letters'), 50) }}>{own ? "Download my letter (PDF)" : "Download all (PDF)"}</button>
         </div>
         <div className="table-wrap"><table className="table">
           <thead><tr><th>Trainer</th><th>Department</th><th>Student</th><th>Department</th><th>Self</th><th>Letter score</th><th>{own ? 'Result letter' : 'Letter'}</th></tr></thead>
@@ -152,7 +161,7 @@ export default function LettersPage({ own = false }) {
                 <td>{t.name}</td><td>{t.dept}</td><td>{f2(s.student)}</td><td>{f2(s.dept)}</td><td>{f2(s.self)}</td><td><b>{f2(s.total)}</b></td>
                 <td className="actions">
                   <button type="button" className="ib" data-tip="Preview letter" aria-label="Preview letter" onClick={() => { setPick(t.id); setPreview(true) }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z" /></svg></button>
-                  <button type="button" className="ib good" data-tip="Download PDF" aria-label="Download PDF" disabled={!s.total} onClick={() => { setPick(t.id); setPreview(false); setTimeout(() => window.print(), 50) }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" /></svg></button>
+                  <button type="button" className="ib good" data-tip="Download PDF" aria-label="Download PDF" disabled={!s.total} onClick={() => { setPick(t.id); setPreview(false); setTimeout(() => printAs(`${t.name} - Result letter`), 50) }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" /></svg></button>
                 </td>
               </tr>
             ))}
@@ -172,7 +181,7 @@ export default function LettersPage({ own = false }) {
             <div className="modal-body letter-preview">{sheets}</div>
             <div className="modal-foot">
               <button type="button" className="btn ghost" onClick={() => setPreview(false)}>Close</button>
-              <button type="button" className="btn" onClick={() => window.print()}>Download PDF</button>
+              <button type="button" className="btn" onClick={() => printAs(pick === 'all' ? 'Result letters' : `${(rows.find((x) => x.t.id === pick) || { t: { name: 'Result letters' } }).t.name} - Result letter`)}>Download PDF</button>
             </div>
           </div>
         </div>
