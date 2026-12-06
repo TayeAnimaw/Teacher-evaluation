@@ -744,3 +744,10 @@ main > * { animation: pageIn .45s ease both; }
 @media (max-width: 900px) { .hero-eyebrow { font-size: 30px !important; } .home-hero { padding-top: 44px; } }
 @media (min-width: 901px) { .home-hero { padding-top: clamp(130px, 24vh, 210px); } }
 @media (max-width: 900px) { .home-hero { padding-top: 110px; } }
+
+/* login: campus photo with the Admas University sign */
+.login-hero { background: linear-gradient(180deg, rgba(6,18,40,.2) 0%, rgba(6,18,40,.55) 45%, rgba(6,18,40,.92) 100%), url(/home/campus-walkway.jpeg) 38% top / cover no-repeat; justify-content: flex-end; padding-bottom: 64px; }
+.login-hero .logo { background: rgba(255,255,255,.92); color: var(--navy); padding: 6px 14px 6px 8px; border-radius: 40px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.login-hero h1, .login-hero p, .login-hero li { text-shadow: 0 2px 14px rgba(0,0,0,.55); }
+.login-hero .logo { left: auto; right: 36px; top: 32px; }
+@media (max-width: 900px) { .login-hero .logo { right: 20px; left: auto; top: 20px; } }

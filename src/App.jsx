@@ -1,4 +1,4 @@
-import { Scene, PageBanner } from './Art'
+import { PageBanner } from './Art'
 import PoweredBy from './PoweredBy'
 import { Fragment, createContext, useContext, useEffect, useState } from 'react'
 import { StoreProvider, useStore } from './store'
@@ -275,7 +275,6 @@ function Login({ onBack }) {
       <div className="login-hero">
         <div className="logo"><img src="/admas-logo.png" alt="" className="logo-img big" /> Admas University</div>
         <h1>Quality training starts with honest feedback.</h1>
-        <Scene kind="hero" className="login-art" />
         <p>One portal for trainer self-assessment, trainee feedback and departmental review, built for TVET quality assurance.</p>
         <ul>
           <li><Icon name="check" size={16} /> Trainers reflect on their own delivery</li>
