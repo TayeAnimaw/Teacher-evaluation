@@ -69,10 +69,10 @@ export default function Home({ onLogin }) {
   }, [slide, paused])
   const cur = SLIDES[slide]
   const stats = [
-    [trainers.filter((t) => t.active).length, 'Trainers'],
-    [departments.length, 'Departments'],
-    [programs.length, 'Programs'],
-    [allStudentEvals.length + deptEvals.length, 'Evaluations recorded'],
+    [trainers.filter((t) => t.active).length, 'Trainers', 'trainer'],
+    [departments.length, 'Departments', 'head'],
+    [programs.length, 'Programs', 'student'],
+    [allStudentEvals.length + deptEvals.length, 'Evaluations recorded', 'chart'],
   ]
   return (
     <div className="home">
@@ -96,7 +96,7 @@ export default function Home({ onLogin }) {
       </section>
 
       <section className="home-stats" aria-label="At a glance">
-        {stats.map(([v, l]) => <div key={l}><b><CountUp to={v} /></b><span>{l}</span></div>)}
+        {stats.map(([v, l, ic], k) => <Reveal key={l} delay={k * 0.12} className={'stat-card c' + k}><span className="stat-ic"><Ic n={ic} size={26} /></span><b><CountUp to={v} /></b><span>{l}</span></Reveal>)}
       </section>
 
       <section className="home-sec home-why">

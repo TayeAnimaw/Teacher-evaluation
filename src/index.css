@@ -686,3 +686,20 @@ main > * { animation: pageIn .45s ease both; }
 
 .home-why-art { position: relative; } .home-why-art img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 6s ease; } .home-why-art:hover img { transform: scale(1.06); }
 .home-why-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(11,36,71,.35), transparent 45%); pointer-events: none; }
+
+/* stat cards */
+.home-stats { background: none; box-shadow: none; border-radius: 0; gap: 18px; transform: translateY(-48px); position: relative; z-index: 3; }
+.home-stats .stat-card { background: #fff; color: var(--tx); border: 1px solid #e6ecf5; border-radius: 18px; padding: 22px 16px 20px; text-align: center; box-shadow: 0 16px 34px rgba(11,36,71,.14); border-right: 1px solid #e6ecf5; position: relative; overflow: hidden; transition: transform .25s ease, box-shadow .25s ease; }
+.home-stats .stat-card:last-child { border: 1px solid #e6ecf5; }
+.home-stats .stat-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--c, #2563eb); }
+.home-stats .stat-card.in:hover { transform: translateY(-6px); box-shadow: 0 22px 42px rgba(11,36,71,.2); }
+.home-stats .stat-card b { font-size: 38px; font-weight: 800; line-height: 1.1; margin-top: 10px; color: var(--navy); }
+.home-stats .stat-card > span:last-child { color: #64748b; font-size: 14px; font-weight: 500; }
+.stat-ic { display: inline-grid !important; place-items: center; width: 52px; height: 52px; border-radius: 16px; color: var(--c, #2563eb); background: color-mix(in srgb, var(--c, #2563eb) 12%, #fff); animation: artBob 3.6s ease-in-out infinite; }
+.stat-card.c0 { --c: #2563eb; } .stat-card.c1 { --c: #7c3aed; } .stat-card.c2 { --c: #0d9488; } .stat-card.c3 { --c: #f59e0b; }
+.home-stats .stat-card.c1 .stat-ic { animation-delay: .4s; } .home-stats .stat-card.c2 .stat-ic { animation-delay: .8s; } .home-stats .stat-card.c3 .stat-ic { animation-delay: 1.2s; }
+@media (max-width: 900px) { .home-stats { transform: translateY(-36px); gap: 12px; } .home-stats .stat-card b { font-size: 30px; } }
+.home-stats .stat-card b span { color: inherit; font-size: inherit; }
+.home-stats .stat-card .stat-ic { color: var(--c); }
+.home-stats .stat-card > span:last-child { color: #64748b; }
+@media (min-width: 901px) { .home-hero { padding-bottom: 150px; } }
