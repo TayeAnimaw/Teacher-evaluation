@@ -35,7 +35,7 @@ export const UNITS = [
 
 export const SECTIONS = ['13-1RHA5', '14-1EHA1', '15-1RHM4', '15-2EHN2', '16-1RHA3']
 export const LEVELS = [1, 2, 3, 4]
-export const YEARS = ['2016 E.C', '2017 E.C', '2018 E.C', '2019 E.C', '2020 E.C']
+export const YEARS = ['2019 - 2020', '2020 - 2021', '2021 - 2022', '2022 - 2023', '2023 - 2024', '2024 - 2025', '2025 - 2026', '2026 - 2027']
 export const SEMESTERS = ['I', 'II', 'III']
 
 export const RATING_LABELS = ['Very poor', 'Poor', 'Satisfactory', 'Good', 'Excellent']

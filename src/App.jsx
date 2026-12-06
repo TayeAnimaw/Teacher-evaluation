@@ -940,7 +940,7 @@ function Dashboard({ dept }) {
   const byProgram = programs.map((p) => ({ label: p.name, value: mean([...S, ...D].filter((e) => e.program === p.id).map((e) => avg(e.ratings))), note: `${S.filter((e) => e.program === p.id).length} responses` })).filter((x) => x.value)
   const byEmp = ['Fulltime', 'Part-time'].map((k) => ({ label: k === 'Fulltime' ? 'Full-time' : 'Part-time', value: mean(scored.filter((r) => r.t.employment === k).map((r) => r.sc.overall)), note: `${rows.filter((r) => r.t.employment === k).length} trainers` }))
   const periods = [...new Set([...studentEvals, ...deptEvals].filter((e) => ids.has(e.trainerId) && (!pg || e.program === pg)).map((e) => `${e.year}|${e.semester}`))].sort()
-  const trend = periods.map((k) => { const [y, sm] = k.split('|'); const list = [...studentEvals, ...deptEvals].filter((e) => ids.has(e.trainerId) && e.year === y && e.semester === sm && (!pg || e.program === pg)); return { label: `${y.replace(' E.C', '')} · ${sm}`, v: mean(list.map((e) => avg(e.ratings))) } })
+  const trend = periods.map((k) => { const [y, sm] = k.split('|'); const list = [...studentEvals, ...deptEvals].filter((e) => ids.has(e.trainerId) && e.year === y && e.semester === sm && (!pg || e.program === pg)); return { label: `${y} · ${sm}`, v: mean(list.map((e) => avg(e.ratings))) } })
   const activity = [['Student responses', S.length, '#2563eb'], ['Department evaluations', D.length, '#7c3aed'], ['Self evaluations', SE.length, '#0ea5e9']]
   const actMax = Math.max(...activity.map((a) => a[1]), 1)
 
