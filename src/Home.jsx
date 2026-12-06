@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useStore } from './store'
-import { Scene, Reveal, CountUp } from './Art'
+import { Reveal, CountUp } from './Art'
 import PoweredBy from './PoweredBy'
 
 const I = {
@@ -19,33 +19,26 @@ const Ic = ({ n, size = 22 }) => (
 )
 
 const SLIDES = [
-  ['campus-walkway.jpeg', 'Our campus, our community', 'Thousands of learners and trainers share one goal: great teaching.'],
-  ['classroom-learning.jpeg', 'Learning happens together', 'Every classroom grows stronger when students are heard.'],
-  ['team-meeting.jpeg', 'Quality, reviewed with care', 'Department teams turn honest feedback into real improvement.'],
+  { file: 'campus-walkway.jpeg', tag: 'Our campus, our community', pre: 'Better teaching starts with ', em: 'honest feedback', post: '.', text: 'One place where students, department heads and trainers evaluate teaching quality, so every trainer gets a fair, clear result and a path to improve.' },
+  { file: 'classroom-learning.jpeg', tag: 'Learning happens together', pre: 'Every voice in the classroom ', em: 'shapes better learning', post: '.', text: 'Students share anonymous feedback in minutes, and trainers see exactly what helps them grow.' },
+  { file: 'team-meeting.jpeg', tag: 'Quality, reviewed with care', pre: 'Fair results, ', em: 'reviewed by your department', post: '.', text: 'Department heads approve each submission, so only checked feedback counts towards a trainer’s result.' },
 ]
 
 // Full-width hero background that crossfades (with a slow zoom) every few seconds.
-function Slideshow() {
-  const [i, setI] = useState(0)
-  const [paused, setPaused] = useState(false)
-  useEffect(() => {
-    if (paused) return
-    const t = setTimeout(() => setI((n) => (n + 1) % SLIDES.length), 6000)
-    return () => clearTimeout(t)
-  }, [i, paused])
+function Slideshow({ i, setI }) {
   const go = (d) => setI((n) => (n + d + SLIDES.length) % SLIDES.length)
   return (
     <>
       <div className="hero-slides" aria-hidden="true">
-        {SLIDES.map(([f], k) => <div key={f} className={'hero-slide ' + (k === i ? 'on' : '')} style={{ backgroundImage: `url(/home/${f})` }} />)}
+        {SLIDES.map((sl, k) => <div key={sl.file} className={'hero-slide ' + (k === i ? 'on' : '')} style={{ backgroundImage: `url(/home/${sl.file})` }} />)}
         <div className="hero-shade" />
       </div>
-      <div className="hero-caption" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-        <div key={i} className="hero-caption-text"><b>{SLIDES[i][1]}</b><span>{SLIDES[i][2]}</span></div>
+      <div className="hero-caption">
         <div className="hero-ctrl">
           <button onClick={() => go(-1)} aria-label="Previous picture">‹</button>
-          {SLIDES.map(([f, t], k) => <button key={f} className={'dot ' + (k === i ? 'on' : '')} onClick={() => setI(k)} aria-label={'Show: ' + t} />)}
+          {SLIDES.map((sl, k) => <button key={sl.file} className={'dot ' + (k === i ? 'on' : '')} onClick={() => setI(k)} aria-label={'Show: ' + sl.tag} />)}
           <button onClick={() => go(1)} aria-label="Next picture">›</button>
+          <span className="hero-tag">{SLIDES[i].tag}</span>
         </div>
       </div>
     </>
@@ -68,6 +61,14 @@ const STEPS = [
 
 export default function Home({ onLogin }) {
   const { trainers, allStudentEvals, deptEvals, departments, programs } = useStore()
+  const [slide, setSlide] = useState(0)
+  const [paused, setPaused] = useState(false)
+  useEffect(() => {
+    if (paused) return
+    const t = setTimeout(() => setSlide((n) => (n + 1) % SLIDES.length), 7000)
+    return () => clearTimeout(t)
+  }, [slide, paused])
+  const cur = SLIDES[slide]
   const stats = [
     [trainers.filter((t) => t.active).length, 'Trainers'],
     [departments.length, 'Departments'],
@@ -84,11 +85,13 @@ export default function Home({ onLogin }) {
         <button className="home-btn solid" onClick={onLogin}>Sign in</button>
       </header>
 
-      <section className="home-hero" id="top">
+      <section className="home-hero" id="top" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
         <div className="home-hero-text">
           <span className="home-pill">አድማስ ዩኒቨርሲቲ · Mesqel Campus</span>
-          <h1>Better teaching starts with <em>honest feedback</em>.</h1>
-          <p>One place where students, department heads and trainers evaluate teaching quality, so every trainer gets a fair, clear result and a path to improve.</p>
+          <div key={slide} className="hero-copy">
+            <h1>{cur.pre}<em>{cur.em}</em>{cur.post}</h1>
+            <p>{cur.text}</p>
+          </div>
           <div className="home-cta">
             <button className="home-btn solid big" onClick={onLogin}>Sign in to the portal</button>
             <a className="home-btn ghost big" href="#how">See how it works</a>
@@ -99,7 +102,7 @@ export default function Home({ onLogin }) {
             <li><Ic n="check" size={16} /> Result letters as PDF</li>
           </ul>
         </div>
-        <Slideshow />
+        <Slideshow i={slide} setI={setSlide} />
       </section>
 
       <section className="home-stats" aria-label="At a glance">
@@ -109,7 +112,7 @@ export default function Home({ onLogin }) {
       <div className="home-marquee" aria-hidden="true"><div>{[0, 1].map((k) => <span key={k}>{VALUES.map((v) => <em key={v + k}>{v}</em>)}</span>)}</div></div>
 
       <section className="home-sec home-why">
-        <Reveal className="home-why-art"><Scene kind="stars" className="home-why-scene" label="Stars rating illustration" /></Reveal>
+        <Reveal className="home-why-art"><img src="/home/team-meeting.jpeg" alt="Department colleagues reviewing teaching quality together" loading="lazy" /></Reveal>
         <Reveal delay={0.1}>
           <h2>Why we evaluate</h2>
           <p>Good teaching is the heart of every classroom. When students, department heads and trainers all have a voice, strengths become visible and improvements become practical, not personal.</p>
