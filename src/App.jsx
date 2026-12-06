@@ -1,4 +1,5 @@
 import { Scene, PageBanner } from './Art'
+import PoweredBy from './PoweredBy'
 import { Fragment, createContext, useContext, useEffect, useState } from 'react'
 import { StoreProvider, useStore } from './store'
 import LettersPage from './Letters'
@@ -294,6 +295,7 @@ function Login({ onBack }) {
             <button className="btn primary wide">Sign in</button>
           </form>
           <button type="button" className="link back-home" onClick={onBack}>← Back to the home page</button>
+          <PoweredBy />
         </div>
       </div>
     </div>
@@ -2010,6 +2012,7 @@ function Shell({ page, go }) {
           </div>
         </header>
         <main key={page}><PageBanner page={page} />{user.role === 'head' && !user.dept ? <Panel><Empty icon="building" text="Your account is not assigned to a department yet. Ask the administrator to assign you under Departments." /></Panel> : views[page]}</main>
+        <PoweredBy className="powered-app" />
       </div>
     </div>
   )

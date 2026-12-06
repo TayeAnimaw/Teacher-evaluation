@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useStore } from './store'
 import { Scene, Reveal, CountUp } from './Art'
+import PoweredBy from './PoweredBy'
 
 const I = {
   trainer: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
@@ -131,7 +132,7 @@ export default function Home({ onLogin }) {
         <div className="home-brand"><img src="/admas-logo.png" alt="" width="46" height="46" /><span>Admas University<small>Mesqel Campus</small></span></div>
         <div><b>Contact</b><span>011-550-88-08 / 10</span><span>0115-51-20-69 · Fax 0115-50-89-01</span><span>academicvp@admasuniversity.edu.et</span></div>
         <div><b>Address</b><span>2618 Addis Ababa, Ethiopia</span><span>www.admasuniversity.edu.et</span></div>
-        <p>© 2026 Admas University. Trainer evaluation portal (prototype).</p>
+        <p>© 2026 Admas University. Trainer evaluation portal (prototype). <PoweredBy className="powered-foot" /></p>
       </footer>
     </div>
   )
