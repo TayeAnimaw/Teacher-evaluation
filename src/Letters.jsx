@@ -103,9 +103,9 @@ export default function LettersPage({ own = false }) {
             {lp.rows.map(({ t, s }) => (
               <tr key={t.id}>
                 <td>{t.name}</td><td>{t.dept}</td><td>{f2(s.student)}</td><td>{f2(s.dept)}</td><td><b>{f2(s.total)}</b></td>
-                <td>
-                  <button className="btn ghost" onClick={() => { setPick(t.id); setPreview(true) }}>Preview</button>{' '}
-                  <button className="btn" disabled={!s.total} onClick={() => { setPick(t.id); setPreview(false); setTimeout(() => window.print(), 50) }}>Download PDF</button>
+                <td className="actions">
+                  <button type="button" className="ib" data-tip="Preview letter" aria-label="Preview letter" onClick={() => { setPick(t.id); setPreview(true) }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z" /></svg></button>
+                  <button type="button" className="ib good" data-tip="Download PDF" aria-label="Download PDF" disabled={!s.total} onClick={() => { setPick(t.id); setPreview(false); setTimeout(() => window.print(), 50) }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" /></svg></button>
                 </td>
               </tr>
             ))}

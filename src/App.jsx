@@ -107,6 +107,10 @@ const ICONS = {
   eyeOff: 'M3 3l18 18M10.6 6.1A9.8 9.8 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.2 3.7M6.6 6.7C3.9 8.4 2 12 2 12s4 7 10 7c1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 004.2 4.2',
   search: 'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z',
+  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+  x: 'M6 6l12 12M18 6L6 18',
+  lock: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',
+  unlock: 'M6 11h12v9H6zM8 11V8a4 4 0 017.5-1.5',
 }
 const Icon = ({ name, size = 18 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -115,6 +119,11 @@ const Icon = ({ name, size = 18 }) => (
 )
 
 /* ---------- shared widgets ---------- */
+
+// Small icon button with a tooltip. tone: '' | 'good' | 'red'
+const IconBtn = ({ icon, label, tone = '', onClick, disabled }) => (
+  <button type="button" className={'ib ' + tone} data-tip={label} aria-label={label} onClick={onClick} disabled={disabled}><Icon name={icon} size={16} /></button>
+)
 
 const initials = (n) => n.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).map((w) => w.match(/[\p{L}\p{N}]/u)[0]).slice(0, 2).join('').toUpperCase()
 const hue = (n) => [...n].reduce((a, c) => a + c.charCodeAt(0), 0) % 360
@@ -448,11 +457,11 @@ function SubmissionList({ kind, items, title, sub }) {
                 <td>{e.unitId ? unitTitle(e.unitId) : '—'}{e.section ? ` · ${e.section}` : ''}</td><td><Score v={avg(e.ratings)} /></td>
                 {reviewable && <td><Badge status={e.status || 'approved'} /></td>}
                 <td className="actions">
-                  <button className="link" onClick={() => setOpen(open === e.id ? '' : e.id)}>{open === e.id ? 'Hide' : 'View'}</button>
-                  {reviewable && (e.status || 'approved') !== 'approved' && <button className="link" onClick={() => decide(e, 'approved')}>Approve</button>}
-                  {reviewable && (e.status || 'approved') !== 'rejected' && <button className="link red" onClick={() => decide(e, 'rejected')}>Reject</button>}
-                  {user.role === 'admin' && <button className="link" onClick={() => setEdit(e)}>Edit</button>}
-                  {user.role === 'admin' && <button className="link red" onClick={() => ask('Delete this submission? This cannot be undone.', { label: 'Delete' }).then((ok) => ok && deleteEvaluation(kind, e.id))}>Delete</button>}
+                  <IconBtn icon={open === e.id ? 'eyeOff' : 'eye'} label={open === e.id ? 'Hide details' : 'View details'} onClick={() => setOpen(open === e.id ? '' : e.id)} />
+                  {reviewable && (e.status || 'approved') !== 'approved' && <IconBtn icon="check" label="Approve" tone="good" onClick={() => decide(e, 'approved')} />}
+                  {reviewable && (e.status || 'approved') !== 'rejected' && <IconBtn icon="x" label="Reject" tone="red" onClick={() => decide(e, 'rejected')} />}
+                  {user.role === 'admin' && <IconBtn icon="edit" label="Edit" onClick={() => setEdit(e)} />}
+                  {user.role === 'admin' && <IconBtn icon="trash" label="Delete submission" tone="red" onClick={() => ask('Delete this submission? This cannot be undone.', { label: 'Delete' }).then((ok) => ok && deleteEvaluation(kind, e.id))} />}
                 </td>
               </tr>
               {open === e.id && (
@@ -1233,23 +1242,24 @@ function DepartmentCard({ d }) {
         <span className="kpi-icon"><Icon name="building" size={20} /></span>
         <div className="dept-main"><h2>{d.name}</h2>
           <p>{head ? `Head: ${head.name}` : <em className="warn">No department head assigned</em>} · {nTrainers} trainer{nTrainers === 1 ? '' : 's'} · {d.fields.length} field{d.fields.length === 1 ? '' : 's'} · {myUnits.length} unit{myUnits.length === 1 ? '' : 's'}</p></div>
-        <button className="btn" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Manage'}</button>
+        <button className={'btn' + (open ? '' : ' primary')} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Manage department'}</button>
       </div>
       {open && (
         <div className="dept-body">
-          <h4>Department head</h4>
+          <div className="dsec">
+          <div className="dsec-h"><span className="dsec-n">1</span><div><h4>Department head</h4><p>The head approves submissions and evaluates the trainers of this department.</p></div></div>
           <div className="head-box">
             {head ? (
               <div className="head-now"><Avatar name={head.name} size={40} /><span><b>{head.name}</b><small>{head.email} · {head.phone}</small></span>
                 <button className="btn danger" onClick={() => ask(`Remove ${head.name} as head of ${d.name}? They keep their account and can be assigned again.`, { label: 'Remove head' }).then((ok) => ok && unassignHead(d.name))}>Remove head</button></div>
-            ) : <p className="warn">No head is assigned. Department-level approvals and evaluations cannot be done until you assign one.</p>}
+            ) : <p className="warn">No head is assigned yet. Approvals and department evaluations are blocked until you assign one.</p>}
             <div className="inline-form">
               <select value={pickHead} onChange={(e) => setPickHead(e.target.value)} aria-label="Unassigned head accounts">
-                <option value="">{spare.length ? 'Choose an unassigned head…' : 'No unassigned head accounts'}</option>
+                <option value="">{spare.length ? 'Choose an existing head account…' : 'No unassigned head accounts available'}</option>
                 {spare.map((u) => <option key={u.id} value={u.id}>{u.name} · {u.email}</option>)}
               </select>
-              <button className="btn" disabled={!pickHead} onClick={() => run(assignHead(d.name, pickHead), () => setPickHead(''))}>{head ? 'Change head to this person' : 'Assign head'}</button>
-              <button className="btn" onClick={() => setNewHead(!newHead)}>{newHead ? 'Cancel' : head ? 'Replace with a new head' : 'Register a new head'}</button>
+              <button className="btn" disabled={!pickHead} onClick={() => run(assignHead(d.name, pickHead), () => setPickHead(''))}>{head ? 'Make this person the head' : 'Assign as head'}</button>
+              <button className="btn" onClick={() => setNewHead(!newHead)}>{newHead ? 'Cancel' : head ? '+ Register a new head instead' : '+ Register a new head'}</button>
             </div>
             {newHead && (
               <form className="head-new" onSubmit={(e) => { e.preventDefault(); run(addHeadFor(d.name, nh), () => { setNh({ name: '', email: '', phone: '', password: '' }); setNewHead(false) }) }}>
@@ -1263,42 +1273,49 @@ function DepartmentCard({ d }) {
               </form>
             )}
           </div>
-          <h4>Department name</h4>
+          </div>
+          <div className="dsec">
+          <div className="dsec-h"><span className="dsec-n">2</span><div><h4>Department name</h4><p>Changing the name updates the trainers, units and logins linked to it.</p></div></div>
           <div className="inline-form">
             <input value={name} onChange={(e) => setName(e.target.value)} />
-            <button className="btn" onClick={() => run(updateDepartment(d.id, { name, fields: d.fields }))} disabled={!name.trim() || name === d.name}>Rename</button>
+            <button className="btn" onClick={() => run(updateDepartment(d.id, { name, fields: d.fields }))} disabled={!name.trim() || name === d.name}>Save name</button>
           </div>
-          <h4>Fields of profession</h4>
+          </div>
+          <div className="dsec">
+          <div className="dsec-h"><span className="dsec-n">3</span><div><h4>Fields of profession</h4><p>The areas of study offered in this department. Click × to remove one.</p></div></div>
           <div className="chips">
             {d.fields.map((f) => <span key={f} className="chip-x">{f}<button aria-label={`Remove ${f}`} onClick={() => run(updateDepartment(d.id, { name: d.name, fields: d.fields.filter((x) => x !== f) }))}>×</button></span>)}
-            {!d.fields.length && <span className="muted">None yet.</span>}
+            {!d.fields.length && <span className="muted">No fields added yet.</span>}
           </div>
           <form className="inline-form" onSubmit={(e) => { e.preventDefault(); const v = field.trim(); if (!v || d.fields.includes(v)) return; run(updateDepartment(d.id, { name: d.name, fields: [...d.fields, v] }), () => setField('')) }}>
-            <input placeholder="Add field, e.g. Accounting" value={field} onChange={(e) => setField(e.target.value)} />
-            <button className="btn">Add field</button>
+            <input placeholder="Type a field, e.g. Accounting" value={field} onChange={(e) => setField(e.target.value)} />
+            <button className="btn">+ Add field</button>
           </form>
-          <h4>Units of competency / courses</h4>
-          <p className="hint">Each unit belongs to this department <b>and</b> to one program. A student login for “program + {d.name}” only sees the units listed under that program.</p>
+          </div>
+          <div className="dsec">
+          <div className="dsec-h"><span className="dsec-n">4</span><div><h4>Units of competency / courses</h4><p>Each unit belongs to this department <b>and</b> one program. Students signing in for “program + {d.name}” only see the units listed under their program.</p></div></div>
           {programs.map((pr) => {
             const list = myUnits.filter((u) => u.program === pr.id)
             const login = access.find((a) => a.program === pr.id && a.dept === d.name)
             return (
               <div key={pr.id} className="unit-group">
-                <h5>{pr.name} <small>{login ? `student login: ${login.username}${login.enabled ? '' : ' (closed)'}` : 'no student login yet'}</small></h5>
+                <h5>{pr.name} <small>{login ? `student login: ${login.username}${login.enabled ? '' : ' (closed)'}` : 'no student login yet'}</small><span className="unit-count">{list.length}</span></h5>
                 <ul className="unit-list">
-                  {list.map((u) => <li key={u.id}><span>{u.title}</span><button className="link red" onClick={() => run(deleteUnit(u.id))}>Remove</button></li>)}
+                  {list.map((u) => <li key={u.id}><span>{u.title}</span><IconBtn icon="trash" label="Remove unit" tone="red" onClick={() => run(deleteUnit(u.id))} /></li>)}
                   {!list.length && <li className="muted">No {pr.unitLabel?.toLowerCase() || 'unit'}s yet for {pr.name} in this department.</li>}
                 </ul>
               </div>
             )
           })}
           <form className="inline-form" onSubmit={(e) => { e.preventDefault(); run(addUnit(unit, d.name, up), () => setUnit('')) }}>
-            <input placeholder="Add unit of competency or course" value={unit} onChange={(e) => setUnit(e.target.value)} />
+            <input placeholder="Type a unit of competency or course name" value={unit} onChange={(e) => setUnit(e.target.value)} />
             <select value={up} onChange={(e) => setUp(e.target.value)} aria-label="For which program">{programs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
-            <button className="btn">Add unit to {programName(up)}</button>
+            <button className="btn">+ Add to {programName(up)}</button>
           </form>
+          </div>
           {msg && <p className="error">{msg}</p>}
           <div className="dept-danger">
+            <div><b>Delete this department</b><small>Removes the department and its units. This cannot be undone.</small></div>
             <button className="btn danger" onClick={() => ask(`Delete the ${d.name} department and its units?`, { label: 'Delete department' }).then((ok) => ok && run(deleteDepartment(d.id)))}>Delete department</button>
           </div>
         </div>
@@ -1347,7 +1364,7 @@ function Departments() {
         </ol>
         <p>Suggested order: departments → programs → units per department and program → head and trainers → student logins → criteria.</p>
       </details>
-      <Panel title="Register a department" sub="Add a new department, then assign its head under Manage." right={!show && <button className="btn primary" onClick={() => setShow(true)}>+ Register department</button>}>
+      <Panel title="Register a department" sub="Create a department, then open Manage department to assign its head, fields and units." right={!show && <button className="btn primary" onClick={() => setShow(true)}>+ Register department</button>}>
         {show ? (
           <form onSubmit={submit}>
             <div className="grid2">
@@ -1357,7 +1374,7 @@ function Departments() {
             {err && <p className="error">{err}</p>}
             <div className="form-actions"><button type="button" className="btn" onClick={() => setShow(false)}>Cancel</button><button className="btn primary">Register department</button></div>
           </form>
-        ) : <p className="muted">Use the button to add a department.</p>}
+        ) : <p className="muted">Need a new department? Use the “+ Register department” button.</p>}
       </Panel>
       <div className="toolbar">
         <Search value={q} onChange={setQ} placeholder="Search department, field, unit or head…" />
@@ -1510,8 +1527,8 @@ Password: ${a.password}`
               <>
                 <div className="prog-main"><b>{p.name}</b>
                   <small>{users.filter((u) => (u.programs || []).includes(p.id)).length} trainers · {units.filter((u) => u.program === p.id).length} units / courses · {criteria.filter((c) => c.program === p.id).length} criteria</small></div>
-                <button className="link" onClick={() => { setMsg(''); setEditId(p.id); setEdit({ name: p.name, unitLabel: p.unitLabel }) }}>Rename</button>
-                <button className="link red" onClick={() => ask(`Delete the ${p.name} program, its criteria and student logins?`, { label: 'Delete' }).then((ok) => ok && setMsg(deleteProgram(p.id)))}>Delete</button>
+                <IconBtn icon="edit" label="Rename" onClick={() => { setMsg(''); setEditId(p.id); setEdit({ name: p.name, unitLabel: p.unitLabel }) }} />
+                <IconBtn icon="trash" label="Delete program" tone="red" onClick={() => ask(`Delete the ${p.name} program, its criteria and student logins?`, { label: 'Delete' }).then((ok) => ok && setMsg(deleteProgram(p.id)))} />
               </>
             )}
           </div>
@@ -1554,9 +1571,9 @@ Password: ${a.password}`
                 <td><span className={'badge ' + (a.enabled ? 'approved' : 'rejected')}>{a.enabled ? 'open' : 'closed'}</span></td>
                 <td className="actions">
                   <EyeBtn onClick={() => setView(a)} />
-                  <button className="link" onClick={() => setModal(a)}>Edit</button>
-                  <button className="link" onClick={() => setAccessOpen(a.id, !a.enabled)}>{a.enabled ? 'Close' : 'Open'}</button>
-                  <button className="link red" onClick={() => ask('Delete this student login?', { label: 'Delete' }).then((ok) => ok && deleteAccess(a.id))}>Delete</button>
+                  <IconBtn icon="edit" label="Edit" onClick={() => setModal(a)} />
+                  <IconBtn icon={a.enabled ? 'lock' : 'unlock'} label={a.enabled ? 'Close this login' : 'Open this login'} tone={a.enabled ? '' : 'good'} onClick={() => setAccessOpen(a.id, !a.enabled)} />
+                  <IconBtn icon="trash" label="Delete login" tone="red" onClick={() => ask('Delete this student login?', { label: 'Delete' }).then((ok) => ok && deleteAccess(a.id))} />
                 </td>
               </tr>
             ))}
@@ -1599,8 +1616,8 @@ function CriteriaRow({ c, i }) {
       <span className="q-no">{i + 1}</span>
       <span className="crit-text">{c.text}</span>
       <span className="crit-actions">
-        <button className="link" onClick={() => setEdit(true)}>Edit</button>
-        <button className="link red" onClick={() => ask('Remove this criterion?', { label: 'Remove' }).then((ok) => ok && deleteCriterion(c.id))}>Remove</button>
+        <IconBtn icon="edit" label="Edit" onClick={() => setEdit(true)} />
+        <IconBtn icon="trash" label="Remove" tone="red" onClick={() => ask('Remove this criterion?', { label: 'Remove' }).then((ok) => ok && deleteCriterion(c.id))} />
       </span>
     </div>
   )
@@ -1629,8 +1646,8 @@ function TemplateItem({ tpl, type, item, i }) {
       <span className="q-no">{i + 1}</span>
       <span className="crit-text">{item[0] && <em className="crit-group">{item[0]} · </em>}{item[1]}</span>
       <span className="crit-actions">
-        <button className="link" onClick={() => setEdit(true)}>Edit</button>
-        <button className="link red" onClick={() => ask('Remove this statement from the template?', { label: 'Remove' }).then((ok) => ok && editTemplateItems(tpl.id, type, 'remove', { index: i }))}>Remove</button>
+        <IconBtn icon="edit" label="Edit" onClick={() => setEdit(true)} />
+        <IconBtn icon="trash" label="Remove" tone="red" onClick={() => ask('Remove this statement from the template?', { label: 'Remove' }).then((ok) => ok && editTemplateItems(tpl.id, type, 'remove', { index: i }))} />
       </span>
     </div>
   )
@@ -1813,7 +1830,7 @@ function DetailsDialog({ title, rows, secret, copy, onClose }) {
 }
 
 const EyeBtn = ({ onClick }) => (
-  <button type="button" className="icon-btn" title="View details" aria-label="View details" onClick={onClick}><Icon name="eye" size={17} /></button>
+  <IconBtn icon="eye" label="View details" onClick={onClick} />
 )
 
 function CredentialsDialog({ info, onClose }) {
@@ -1891,8 +1908,8 @@ function UserManagement() {
                 </td>
                 <td className="actions">
                   <EyeBtn onClick={() => setView(u)} />
-                  <button className="link" onClick={() => { setMsg(''); setModal(u) }}>Edit</button>
-                  {u.id !== me.id && <button className="link red" onClick={() => ask(`Delete ${u.name}? This cannot be undone.`, { label: 'Delete' }).then((ok) => ok && act(deleteUser(u.id)))}>Delete</button>}
+                  <IconBtn icon="edit" label="Edit" onClick={() => { setMsg(''); setModal(u) }} />
+                  {u.id !== me.id && <IconBtn icon="trash" label="Delete user" tone="red" onClick={() => ask(`Delete ${u.name}? This cannot be undone.`, { label: 'Delete' }).then((ok) => ok && act(deleteUser(u.id)))} />}
                 </td>
               </tr>
             ))}
