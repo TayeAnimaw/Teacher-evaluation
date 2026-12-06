@@ -736,3 +736,9 @@ main > * { animation: pageIn .45s ease both; }
 
 .hero-eyebrow { position: absolute; z-index: 2; top: 34px; left: 6vw; margin: 0 !important; font-size: 20px !important; font-weight: 700; letter-spacing: .04em; color: #fff !important; text-shadow: 0 2px 14px rgba(0,0,0,.6); animation: pageIn .8s ease both; }
 @media (max-width: 900px) { .hero-eyebrow { top: 24px; font-size: 18px !important; } }
+
+/* title above the headline, bigger, content nearer the top */
+.home-hero { align-items: flex-start; padding-top: clamp(48px, 9vh, 90px); }
+.hero-eyebrow { position: static !important; font-size: clamp(30px, 4vw, 48px) !important; font-weight: 800 !important; letter-spacing: .01em; margin: 0 0 6px !important; line-height: 1.1; }
+.home-hero h1 { margin: 0; }
+@media (max-width: 900px) { .hero-eyebrow { font-size: 30px !important; } .home-hero { padding-top: 44px; } }
