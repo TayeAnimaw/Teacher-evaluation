@@ -473,7 +473,7 @@ function SubmissionList({ kind, items, title, sub }) {
 }
 
 // Everything students, the department and the trainer said about one trainer.
-function ResultsView({ trainer: user, manage = false }) {
+function ResultsView({ trainer: user, manage = false, profile = null }) {
   const { allStudentEvals: sAll, selfEvals: seAll, deptEvals: dAll, programs, programName, unitTitle } = useStore()
   const [year, setYear] = useState('')
   const [sem, setSem] = useState('')
@@ -484,6 +484,9 @@ function ResultsView({ trainer: user, manage = false }) {
   const showAvg = !manage || avgOpen
   const inP = (e) => (!year || e.year === year) && (!sem || e.semester === sem) && (!pg || e.program === pg)
   const studentEvals = sAll.filter((e) => inP(e) && isCounted(e)), selfEvals = seAll.filter(inP), deptEvals = dAll.filter(inP)
+  const studentEvalsAll = sAll.filter((e) => (!year || e.year === year) && (!sem || e.semester === sem) && isCounted(e))
+  const selfEvalsAll = seAll.filter((e) => (!year || e.year === year) && (!sem || e.semester === sem))
+  const deptEvalsAll = dAll.filter((e) => (!year || e.year === year) && (!sem || e.semester === sem))
   const sc = trainerScores(user.id, { studentEvals, selfEvals, deptEvals })
   const stu = studentEvals.filter((e) => e.trainerId === user.id)
   const stuAll = sAll.filter((e) => inP(e) && e.trainerId === user.id)
@@ -510,38 +513,8 @@ function ResultsView({ trainer: user, manage = false }) {
     { key: 'dept', title: 'Department', note: `${sc.dept.n} evaluation${sc.dept.n === 1 ? '' : 's'}`, icon: 'shield' },
     { key: 'self', title: 'Self evaluation', note: `${sc.self.n} approved${self.length > approvedSelf.length ? `, ${self.length - approvedSelf.length} awaiting approval` : ''}`, icon: 'user' },
   ]
-  return (
+  const kpiEl = (
     <>
-      <div className="toolbar">
-        <Period year={year} setYear={setYear} sem={sem} setSem={setSem} />
-        <ClearBtn active={pg || year || sem} onClick={() => { setPg(''); setYear(''); setSem('') }} />
-      </div>
-      {mine.length > 0 && (
-        <div className="prog-tabs" role="tablist" aria-label="Program">
-          <button type="button" role="tab" aria-selected={!pg} className={'prog-tab' + (!pg ? ' on' : '')} onClick={() => setPg('')}>
-            <b>All programs</b><span className="prog-v">{trainerScores(user.id, { studentEvals: sAll.filter((e) => (!year || e.year === year) && (!sem || e.semester === sem) && isCounted(e)), selfEvals: seAll.filter((e) => (!year || e.year === year) && (!sem || e.semester === sem)), deptEvals: dAll.filter((e) => (!year || e.year === year) && (!sem || e.semester === sem)) }).overall?.toFixed(2) || '—'}</span>
-            <small>{mine.map((p) => p.name).join(' + ')}</small>
-          </button>
-          {byProgram.map(({ p, x }) => (
-            <button type="button" role="tab" aria-selected={pg === p.id} key={p.id} className={'prog-tab' + (pg === p.id ? ' on' : '')} onClick={() => setPg(p.id)}>
-              <b>{p.name}</b><span className="prog-v">{x.overall ? x.overall.toFixed(2) : '—'}</span>
-              <small>Students {x.student.v ? x.student.v.toFixed(2) : '—'} · Dept {x.dept.v ? x.dept.v.toFixed(2) : '—'} · Self {x.self.v ? x.self.v.toFixed(2) : '—'}</small>
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="overall">
-        <div>
-          <small>Overall total</small>
-          <div className="overall-v">{sc.overall ? sc.overall.toFixed(2) : '—'}<span> / 5</span></div>
-          <div className="overall-g">{gradeLabel(sc.overall)}{sc.overall ? ` · ${Math.round((sc.overall / 5) * 100)}%` : ''}</div>
-        </div>
-        <div className="overall-r">
-          <Meter v={sc.overall} />
-          <p>Weighted average: students {WEIGHTS.student}%, department {WEIGHTS.dept}%, self {WEIGHTS.self}%.
-            {sc.covered < 100 && sc.covered > 0 && ` Some results are not in yet, so this total uses the ${sc.covered}% available.`}</p>
-        </div>
-      </div>
       <div className="kpis" role="tablist" aria-label="Evaluation source">
         {sources.map((x) => (
           <button type="button" role="tab" aria-selected={tab === x.key} key={x.key} className={'source' + (tab === x.key ? ' on' : '')} onClick={() => setTab(x.key)}>
@@ -554,11 +527,10 @@ function ResultsView({ trainer: user, manage = false }) {
           </button>
         ))}
       </div>
-      {manage && (
-        <button type="button" className="btn" onClick={() => setAvgOpen(!avgOpen)} aria-expanded={avgOpen}>
-          {avgOpen ? 'Hide criteria averages' : 'Show criteria averages (average of all submissions per statement)'}
-        </button>
-      )}
+    </>
+  )
+  const tabsEl = (
+    <>
       {tab === 'student' && (
         <>
           {!stu.length && <Panel><Empty icon="chart" text="No student evaluations for the selected filters." /></Panel>}
@@ -612,6 +584,80 @@ function ResultsView({ trainer: user, manage = false }) {
       )}
     </>
   )
+  if (manage) {
+    const all = trainerScores(user.id, { studentEvals: studentEvalsAll, selfEvals: selfEvalsAll, deptEvals: deptEvalsAll })
+    const ov = pg ? (byProgram.find((b) => b.p.id === pg)?.x || sc) : all
+    return (
+      <div className="rv-split">
+        <div className="rv-side">
+          {profile}
+          <div className="rv-filters">
+            <label><small>Academic year</small><select value={year} onChange={(e) => setYear(e.target.value)}><option value="">All academic years</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</select></label>
+            <label><small>Semester</small><select value={sem} onChange={(e) => setSem(e.target.value)}><option value="">All semesters</option>{SEMESTERS.map((x) => <option key={x}>{x}</option>)}</select></label>
+            <label><small>Program</small><select value={pg} onChange={(e) => setPg(e.target.value)}><option value="">All programs</option>{mine.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+            {(pg || year || sem) && <button type="button" className="link" onClick={() => { setPg(''); setYear(''); setSem('') }}>Clear filters</button>}
+          </div>
+          <div className="rv-total">
+            <small>Overall total{pg ? ' · ' + programName(pg) : ''}</small>
+            <div className="rv-total-v">{ov.overall ? ov.overall.toFixed(2) : '—'}<span> / 5</span></div>
+            <div className="rv-total-g">{gradeLabel(ov.overall)}{ov.overall ? ` · ${Math.round((ov.overall / 5) * 100)}%` : ''}</div>
+            <Meter v={ov.overall} />
+            <p>Students {WEIGHTS.student}% · Department {WEIGHTS.dept}% · Self {WEIGHTS.self}%</p>
+            {!pg && byProgram.length > 1 && (
+              <div className="rv-progs">
+                {byProgram.map(({ p, x }) => <button type="button" key={p.id} onClick={() => setPg(p.id)}><span>{p.name}</span><b>{x.overall ? x.overall.toFixed(2) : '—'}</b></button>)}
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="rv-main">
+          {kpiEl}
+      {manage && (
+        <button type="button" className="btn" onClick={() => setAvgOpen(!avgOpen)} aria-expanded={avgOpen}>
+          {avgOpen ? 'Hide criteria averages' : 'Show criteria averages (average of all submissions per statement)'}
+        </button>
+      )}
+          {tabsEl}
+        </div>
+      </div>
+    )
+  }
+  return (
+    <>
+      <div className="toolbar">
+        <Period year={year} setYear={setYear} sem={sem} setSem={setSem} />
+        <ClearBtn active={pg || year || sem} onClick={() => { setPg(''); setYear(''); setSem('') }} />
+      </div>
+      {mine.length > 0 && (
+        <div className="prog-tabs" role="tablist" aria-label="Program">
+          <button type="button" role="tab" aria-selected={!pg} className={'prog-tab' + (!pg ? ' on' : '')} onClick={() => setPg('')}>
+            <b>All programs</b><span className="prog-v">{trainerScores(user.id, { studentEvals: sAll.filter((e) => (!year || e.year === year) && (!sem || e.semester === sem) && isCounted(e)), selfEvals: seAll.filter((e) => (!year || e.year === year) && (!sem || e.semester === sem)), deptEvals: dAll.filter((e) => (!year || e.year === year) && (!sem || e.semester === sem)) }).overall?.toFixed(2) || '—'}</span>
+            <small>{mine.map((p) => p.name).join(' + ')}</small>
+          </button>
+          {byProgram.map(({ p, x }) => (
+            <button type="button" role="tab" aria-selected={pg === p.id} key={p.id} className={'prog-tab' + (pg === p.id ? ' on' : '')} onClick={() => setPg(p.id)}>
+              <b>{p.name}</b><span className="prog-v">{x.overall ? x.overall.toFixed(2) : '—'}</span>
+              <small>Students {x.student.v ? x.student.v.toFixed(2) : '—'} · Dept {x.dept.v ? x.dept.v.toFixed(2) : '—'} · Self {x.self.v ? x.self.v.toFixed(2) : '—'}</small>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="overall">
+        <div>
+          <small>Overall total</small>
+          <div className="overall-v">{sc.overall ? sc.overall.toFixed(2) : '—'}<span> / 5</span></div>
+          <div className="overall-g">{gradeLabel(sc.overall)}{sc.overall ? ` · ${Math.round((sc.overall / 5) * 100)}%` : ''}</div>
+        </div>
+        <div className="overall-r">
+          <Meter v={sc.overall} />
+          <p>Weighted average: students {WEIGHTS.student}%, department {WEIGHTS.dept}%, self {WEIGHTS.self}%.
+            {sc.covered < 100 && sc.covered > 0 && ` Some results are not in yet, so this total uses the ${sc.covered}% available.`}</p>
+        </div>
+      </div>
+      {kpiEl}
+      {tabsEl}
+    </>
+  )
 }
 
 /* ---------- trainer directory (admin and department heads) ---------- */
@@ -663,7 +709,7 @@ function TrainersPage() {
           <div className="modal wide" role="dialog" aria-label={cur.name}>
             <div className="modal-head"><h2>{cur.name}</h2><button type="button" className="x" aria-label="Close" onClick={() => setOpen(null)}>×</button></div>
             <div className="modal-body">
-              <div className="trainer-split">
+              <ResultsView trainer={cur} manage profile={(
                 <div className="profile-card">
                   <div className="pc-banner" />
                   <Avatar name={cur.name} size={64} />
@@ -675,10 +721,7 @@ function TrainersPage() {
                       .map(([k, v]) => <li key={k}><small>{k}</small><span>{v || '—'}</span></li>)}
                   </ul>
                 </div>
-                <div className="trainer-results">
-                  <ResultsView trainer={cur} manage />
-                </div>
-              </div>
+              )} />
             </div>
             <div className="modal-foot"><button className="btn" onClick={() => setOpen(null)}>Close</button></div>
           </div>

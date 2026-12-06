@@ -809,3 +809,29 @@ main > * { animation: pageIn .45s ease both; }
 .source-v { grid-area: v; font-size: 24px; text-align: right; } .source-v span { font-size: 12px; }
 .source-open { display: none; }
 .trainer-results > .btn { padding: 7px 14px; font-size: 13px; margin-bottom: 10px; }
+
+/* trainer details: left column = profile, filters, overall total; right = scores and submissions */
+.rv-split { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; }
+.rv-side { display: grid; gap: 12px; position: sticky; top: 0; }
+.rv-side .profile-card { position: static; }
+.rv-filters { display: grid; gap: 8px; background: #fff; border: 1px solid var(--bd); border-radius: 14px; padding: 12px 14px; }
+.rv-filters label { display: grid; gap: 3px; } .rv-filters small { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--mu); font-weight: 600; }
+.rv-filters select { width: 100%; }
+.rv-total { background: linear-gradient(150deg, var(--navy), #1d4ed8); color: #dbe6f7; border-radius: 16px; padding: 16px 18px; display: grid; gap: 6px; box-shadow: 0 10px 24px rgba(29,78,216,.25); }
+.rv-total small { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; color: #a9c1e8; }
+.rv-total-v { font-size: 44px; font-weight: 800; color: #fff; line-height: 1; } .rv-total-v span { font-size: 15px; font-weight: 500; color: #a9c1e8; }
+.rv-total-g { font-weight: 700; color: #7dd3fc; font-size: 14px; }
+.rv-total .meter { background: rgba(255,255,255,.18); height: 8px; }
+.rv-total p { font-size: 12px; color: #b8c8e0; margin: 0; }
+.rv-progs { display: grid; gap: 6px; margin-top: 4px; }
+.rv-progs button { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 10px; padding: 7px 12px; cursor: pointer; font-size: 13px; transition: background .2s; }
+.rv-progs button:hover { background: rgba(255,255,255,.24); } .rv-progs b { font-size: 15px; }
+.rv-main { min-width: 0; }
+@media (max-width: 900px) { .rv-split { grid-template-columns: 1fr; } .rv-side { position: static; grid-template-columns: 1fr 1fr; } .rv-side .profile-card { grid-column: 1 / -1; } .rv-total { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .rv-side { grid-template-columns: 1fr; } .rv-main .kpis { grid-template-columns: 1fr; } }
+/* order: filters, overall total, then profile */
+.rv-side { position: static; }
+.rv-side .rv-filters { order: 1; } .rv-side .rv-total { order: 2; } .rv-side .profile-card { order: 3; }
+.rv-filters { gap: 6px; padding: 10px 12px; } .rv-filters select { padding: 7px 10px; font-size: 13.5px; }
+@media (max-width: 900px) { .rv-side { grid-template-columns: 1fr 1fr 1fr; } .rv-filters { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); align-items: end; } .rv-filters .link { grid-column: 1 / -1; justify-self: end; } .rv-total { grid-column: 1 / -1; } .rv-side .profile-card { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .rv-side { grid-template-columns: 1fr; } .rv-filters { grid-template-columns: 1fr; } }
