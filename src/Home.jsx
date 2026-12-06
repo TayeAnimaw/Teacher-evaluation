@@ -72,8 +72,8 @@ export default function Home({ onLogin }) {
       </header>
 
       <section className="home-hero" id="top">
+        <p className="hero-eyebrow">አድማስ ዩኒቨርሲቲ</p>
         <div className="home-hero-text">
-          <span className="home-pill">አድማስ ዩኒቨርሲቲ · Mesqel Campus</span>
           <div key={slide} className="hero-copy">
             <h1>{cur.pre}<em>{cur.em}</em>{cur.post}</h1>
             <p>{cur.text}</p>

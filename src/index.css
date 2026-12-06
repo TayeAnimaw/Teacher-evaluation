@@ -733,3 +733,6 @@ main > * { animation: pageIn .45s ease both; }
 @media (min-width: 901px) { .home-hero { min-height: clamp(560px, 56vw, 820px); } }
 .hero-shade { background: linear-gradient(90deg, rgba(5,15,34,.84) 0%, rgba(5,15,34,.58) 40%, rgba(5,15,34,.12) 72%, rgba(5,15,34,0) 100%), linear-gradient(0deg, rgba(5,15,34,.5), transparent 35%); }
 @media (max-width: 900px) { .hero-shade { background: linear-gradient(0deg, rgba(5,15,34,.82), rgba(5,15,34,.5)); } }
+
+.hero-eyebrow { position: absolute; z-index: 2; top: 34px; left: 6vw; margin: 0 !important; font-size: 20px !important; font-weight: 700; letter-spacing: .04em; color: #fff !important; text-shadow: 0 2px 14px rgba(0,0,0,.6); animation: pageIn .8s ease both; }
+@media (max-width: 900px) { .hero-eyebrow { top: 24px; font-size: 18px !important; } }
