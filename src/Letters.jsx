@@ -50,12 +50,15 @@ function Stamp() {
   )
 }
 
-// Digital signature: handwritten-style name with a flourish and a "digitally signed" note.
-function DigitalSig({ name, date }) {
+// Digital signature: a handwritten-style scribble (not the typed name) with a "digitally signed" note.
+const SCRIBBLES = [
+  'M4 38c6-22 12-34 18-30s-8 28-2 28 12-22 18-22-4 18 2 18 10-14 16-14 2 10 8 10 12-8 20-14c6-4 10-2 4 4s-14 10-22 10',
+  'M4 30c10-24 20-26 22-16s-10 24-4 24 14-30 22-30 0 24 8 24 12-16 18-16 0 12 10 12 14-6 24-12c8-4 12 0 6 4s-16 8-26 8',
+]
+function DigitalSig({ variant = 0, date }) {
   return (
     <div className="dsig">
-      <span className="dsig-ink">{name}</span>
-      <svg viewBox="0 0 160 14" width="150" height="12" aria-hidden="true"><path d="M2 9c18-9 36 3 54-3s30 5 50-2 36 2 52-1" fill="none" stroke="#1e3a8a" strokeWidth="1.4" strokeLinecap="round" /></svg>
+      <svg viewBox="0 0 150 48" width="150" height="48" aria-hidden="true"><path d={SCRIBBLES[variant]} fill="none" stroke="#1e3a8a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       <small>Digitally signed · {date}</small>
     </div>
   )
@@ -96,13 +99,13 @@ function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
       <div className="letter-sign">
         <div className="sig-box">
           <b>{head.name}</b>
-          <DigitalSig name={head.name} date={date} />
+          <DigitalSig variant={0} date={date} />
           <span className="line" />
           <span>Department Head, {dept}</span>
         </div>
         <div className="sig-box">
           <b>Tadese Sewunet</b>
-          <DigitalSig name="Tadese Sewunet" date={date} />
+          <DigitalSig variant={1} date={date} />
           <span className="line" />
           <span>Meskel Campus Dean, Admas University</span>
         </div>

@@ -1057,3 +1057,7 @@ main { padding-top: 14px; }
 .letter-sign .sig-box { display: flex; flex-direction: column; width: 320px; max-width: 100%; margin: 0 0 22px; }
 .letter-sign > .stamp { position: absolute; right: 8px; top: 40px; margin: 0; align-self: auto; width: 160px; height: 160px; transform: rotate(-8deg); }
 @media (max-width: 700px) { .letter-sign > .stamp { position: static; display: block; margin: 0 auto; width: 120px; height: 120px; } }
+
+.letter-sign .sig-box > span:last-child { font-size: 13px; color: #334155; }
+.letter-sign .dsig { min-height: 66px; }
+.letter-sign .sig-box .line { margin: 0 0 4px; }
