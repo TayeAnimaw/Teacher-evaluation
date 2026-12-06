@@ -6,7 +6,7 @@ import {
 const Ctx = createContext(null)
 export const useStore = () => useContext(Ctx)
 
-const KEY = 'teacherevaluation.v8'
+const KEY = 'teacherevaluation.v9'
 const STUDENT_PREFIX = '__student:'
 
 // Programs each seeded trainer teaches (everyone teaches TVET; some also teach Degree / Masters).
@@ -43,14 +43,14 @@ function seedEvals(criteria) {
     Object.fromEntries(ids(program, type).map((id, i) => [id, Math.max(1, Math.min(5, base + ((i * 7) % 3) - 1))]))
   const T = 'p-tvet'
   const selfEvals = [
-    { id: 'se1', trainerId: 't2', program: T, year: '2017 E.C', semester: 'I', unitId: 'u3', ratings: ratings(T, 'self', 4), comment: 'Focus next semester on more lab time.', status: 'pending', headNote: '', date: '2026-11-20' },
+    { id: 'se1', trainerId: 't2', program: T, year: '2017 E.C', semester: 'I', unitId: 'u3', ratings: ratings(T, 'self', 6), comment: 'Outstanding semester; students were highly engaged.', status: 'approved', headNote: 'Excellent work.', date: '2026-11-20' },
     { id: 'se2', trainerId: 't4', program: T, year: '2017 E.C', semester: 'I', unitId: 'u5', ratings: ratings(T, 'self', 5), comment: '', status: 'approved', headNote: 'Well done.', date: '2026-11-18' },
     { id: 'se3', trainerId: 't5', program: T, year: '2017 E.C', semester: 'I', unitId: 'u6', ratings: ratings(T, 'self', 3), comment: 'Need more teaching aids.', status: 'pending', headNote: '', date: '2026-11-22' },
     { id: 'se4', trainerId: 't3', program: 'p-degree', year: '2017 E.C', semester: 'I', unitId: 'u10', ratings: ratings('p-degree', 'self', 4), comment: '', status: 'approved', headNote: '', date: '2026-11-19' },
   ]
   const studentEvals = [
-    ['t1', 'u1', T, 4], ['t1', 'u2', T, 5], ['t2', 'u3', T, 3], ['t3', 'u4', T, 4],
-    ['t3', 'u5', T, 5], ['t4', 'u5', T, 4], ['t5', 'u6', T, 2], ['t2', 'u3', T, 4],
+    ['t1', 'u1', T, 4], ['t1', 'u2', T, 5], ['t2', 'u3', T, 6], ['t3', 'u4', T, 4],
+    ['t3', 'u5', T, 5], ['t4', 'u5', T, 4], ['t5', 'u6', T, 2], ['t2', 'u3', T, 6], ['t2', 'u1', T, 6], ['t2', 'u2', T, 6],
     ['t6', 'u1', T, 5], ['t6', 'u2', T, 4], ['t7', 'u3', T, 4], ['t7', 'u1', T, 3],
     ['t8', 'u4', T, 5], ['t8', 'u7', T, 5], ['t9', 'u2', T, 3], ['t9', 'u3', T, 2],
     ['t10', 'u6', T, 4], ['t10', 'u7', T, 4], ['t11', 'u1', T, 5], ['t11', 'u3', T, 4],
@@ -63,7 +63,7 @@ function seedEvals(criteria) {
     ratings: ratings(program, 'student', b), comment: i % 2 ? 'Good teaching.' : '', date: '2026-11-2' + (i % 9),
   }))
   const deptEvals = [
-    ['t1', T, 4], ['t3', T, 5], ['t4', T, 4], ['t5', T, 3], ['t6', T, 5], ['t7', T, 3], ['t8', T, 5], ['t10', T, 4],
+    ['t1', T, 4], ['t2', T, 6], ['t3', T, 5], ['t4', T, 4], ['t5', T, 3], ['t6', T, 5], ['t7', T, 3], ['t8', T, 5], ['t10', T, 4],
     ['t11', T, 5], ['t12', T, 3], ['t1', 'p-degree', 4], ['t6', 'p-masters', 5], ['t11', 'p-degree', 5],
   ].map(([trainerId, program, b], i) => ({
     id: 'de' + i, trainerId, program, year: '2017 E.C', semester: 'I', ratings: ratings(program, 'dept', b),
