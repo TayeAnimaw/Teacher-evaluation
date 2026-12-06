@@ -724,3 +724,12 @@ main > * { animation: pageIn .45s ease both; }
 @keyframes panB { from { transform: scale(1.16) translate(2%, 0); } to { transform: scale(1.04) translate(-1%, 0); } }
 @keyframes panC { from { transform: scale(1.06) translate(-2%, 1.5%); } to { transform: scale(1.16) translate(2%, -1%); } }
 .hero-copy { animation: copyIn .6s ease both; }
+
+/* sharper, less cropped hero pictures */
+@keyframes panA { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.06) translate(-1%, -.6%); } }
+@keyframes panB { from { transform: scale(1.06) translate(.8%, 0); } to { transform: scale(1) translate(0, 0); } }
+@keyframes panC { from { transform: scale(1) translate(-.8%, .5%); } to { transform: scale(1.06) translate(.8%, 0); } }
+.hero-slide { transform: scale(1); background-position: center 35%; }
+@media (min-width: 901px) { .home-hero { min-height: clamp(560px, 56vw, 820px); } }
+.hero-shade { background: linear-gradient(90deg, rgba(5,15,34,.84) 0%, rgba(5,15,34,.58) 40%, rgba(5,15,34,.12) 72%, rgba(5,15,34,0) 100%), linear-gradient(0deg, rgba(5,15,34,.5), transparent 35%); }
+@media (max-width: 900px) { .hero-shade { background: linear-gradient(0deg, rgba(5,15,34,.82), rgba(5,15,34,.5)); } }
