@@ -1070,3 +1070,31 @@ main { padding-top: 14px; }
 
 .letter-head { border-bottom: 0; padding-bottom: 0; }
 .letter-sheet u { text-decoration: underline; text-underline-offset: 3px; }
+
+/* letter: attractive layout + fits one page when printed */
+.letter-sheet { border-top: 6px solid #1d4ed8; border-radius: 6px; box-shadow: 0 6px 24px rgba(15, 23, 42, .08); }
+.letter-sheet th { background: #1d4ed8; color: #fff; border-color: #1d4ed8; font-size: 13px; letter-spacing: .02em; }
+.letter-sheet td { border-color: #cbd5e1; }
+.letter-sheet tbody tr:nth-child(even):not(.sum) td { background: #f8fafc; }
+.letter-sheet .sum td { background: #e0e9fb; color: #0f2a6b; border-color: #93b4f0; }
+.letter-head b { font-size: 20px; color: #0f2a6b; }
+.letter-head span { color: #475569; }
+.letter-head { border-bottom: 0; }
+.letter-meta { color: #334155; font-size: 13px; }
+@media print {
+  @page { size: A4; margin: 10mm 12mm; }
+  html, body { background: #fff !important; }
+  .print-root { display: block !important; }
+  .letter-sheet { box-shadow: none; border-radius: 0; border-top: 5px solid #1d4ed8; padding: 6mm 4mm 0; font-size: 12px; line-height: 1.4; margin: 0; break-after: page; page-break-after: always; break-inside: avoid; height: auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .print-root .letter-sheet:last-child { break-after: auto; page-break-after: auto; }
+  .letter-sheet p { margin: 5px 0; }
+  .letter-head { gap: 12px; margin-bottom: 8px; min-height: 0; }
+  .letter-head img { width: 64px; height: 64px; }
+  .letter-head b { font-size: 17px; }
+  .letter-sheet th, .letter-sheet td { padding: 4px 8px; }
+  .letter-sheet table { margin: 8px 0; }
+  .letter-sign { margin-top: 14px; }
+  .letter-sign .sig-box { margin-bottom: 8px; }
+  .letter-sign > .stamp { width: 130px; height: 130px; top: 0; }
+  .letter-cc { margin-top: 10px; font-size: 11px; }
+}
