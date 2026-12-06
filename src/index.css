@@ -875,3 +875,18 @@ main > * { animation: pageIn .45s ease both; }
 @media (max-width: 900px) { .rv-main > .rv-filters { order: unset; } .rv-main > .rv-top { order: -2; } .rv-top .rv-total { flex-basis: 100%; } .rv-top .rv-filters.top-right { flex-basis: 100%; } }
 .rv-top .rv-total { padding: 12px 18px; } .rv-top .rv-total .rv-progs button { padding: 4px 10px; font-size: 12.5px; flex: 0 1 auto; gap: 10px; } .rv-top .rv-total .rv-progs { margin-top: 0; }
 .rv-top .rv-filters.top-right { align-self: flex-start; }
+
+/* tighter spacing between the page header and the content */
+header { padding: 12px 28px; }
+header p { margin-top: 0; font-size: 13.5px; }
+main { padding-top: 14px; }
+.page-banner { margin-bottom: 12px; border-radius: 14px; }
+.page-banner > div { padding: 12px 0 12px 22px; }
+.page-banner h2 { font-size: 19px; } .page-banner p { margin-top: 3px; font-size: 13.5px; line-height: 1.45; }
+.page-banner-art { height: 92px; }
+.toolbar { margin-bottom: 12px; }
+.panel { margin-bottom: 14px; }
+.panel-head { padding: 14px 20px 0; }
+.panel-body { padding: 12px 20px 16px; } .panel-body.flush { padding: 8px 0 0; }
+.kpis { margin-bottom: 14px; }
+@media (max-width: 640px) { header { padding: 10px 14px; } main { padding-top: 10px; } .page-banner > div { padding: 12px 16px 2px; } .page-banner-art { height: 80px; } }
