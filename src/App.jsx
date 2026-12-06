@@ -545,12 +545,12 @@ function ResultsView({ trainer: user, manage = false }) {
           {manage && <SubmissionList kind="student" items={stuAll} title="Individual student submissions" sub="Each response is anonymous. Only approved responses count towards the score; approve or reject each one." />}
           {!manage && !!stu.length && (
             <Panel title="Student responses" sub="Many students can evaluate the same course and section; responses are grouped and anonymous." flush>
-              <table className="table">
+              <div className="table-wrap"><table className="table">
                 <thead><tr><th>Responses</th><th>Last given</th><th>Period</th><th>Program</th><th>Course</th><th>Average</th></tr></thead>
                 <tbody>{studentGroups.map((g) => (
                   <tr key={g.key}><td>{g.n}</td><td>{g.last}</td><td>{g.year} · {g.semester}</td><td>{programName(g.program)}</td><td>{g.unitId ? unitTitle(g.unitId) : '—'}{g.section ? ` · ${g.section}` : ''}</td><td><Score v={g.v} /></td></tr>
                 ))}</tbody>
-              </table>
+              </table></div>
             </Panel>
           )}
           {!manage && <Panel title="Student comments" sub="Anonymous.">
@@ -566,10 +566,10 @@ function ResultsView({ trainer: user, manage = false }) {
           {manage && <SubmissionList kind="dept" items={dep} title="Department evaluations" sub="Given by the department head. Open one to see every rating." />}
           {!manage && !!dep.length && (
             <Panel title="Department evaluations" sub="Given by the department head." flush>
-              <table className="table">
+              <div className="table-wrap"><table className="table">
                 <thead><tr><th>Date</th><th>Period</th><th>Program</th><th>Score</th><th>Comment</th></tr></thead>
                 <tbody>{dep.map((e) => <tr key={e.id}><td>{e.date}</td><td>{e.year} · {e.semester}</td><td>{programName(e.program)}</td><td><Score v={avg(e.ratings)} /></td><td>{e.comment || '—'}</td></tr>)}</tbody>
-              </table>
+              </table></div>
             </Panel>
           )}
         </>
@@ -581,10 +581,10 @@ function ResultsView({ trainer: user, manage = false }) {
           {manage && <SubmissionList kind="self" items={self} title="Self evaluations" sub="Approve or reject each one. Only approved self evaluations count." />}
           {!manage && !!self.length && (
             <Panel title="Self evaluations" sub="Only approved ones count towards the overall score." flush>
-              <table className="table">
+              <div className="table-wrap"><table className="table">
                 <thead><tr><th>Date</th><th>Period</th><th>Program</th><th>Course</th><th>Score</th><th>Status</th><th>Head's note</th></tr></thead>
                 <tbody>{self.map((e) => <tr key={e.id}><td>{e.date}</td><td>{e.year} · {e.semester}</td><td>{programName(e.program)}</td><td>{e.unitId ? unitTitle(e.unitId) : '—'}</td><td><Score v={avg(e.ratings)} /></td><td><Badge status={e.status} /></td><td>{e.headNote || '—'}</td></tr>)}</tbody>
-              </table>
+              </table></div>
             </Panel>
           )}
         </>
