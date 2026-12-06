@@ -51,7 +51,6 @@ const ROLES = [
   ['student', 'Students', 'Evaluate your trainers anonymously with the shared login for your program and department.'],
   ['admin', 'Administrators', 'Register staff, prepare assessment criteria for each program and watch every result.'],
 ]
-const VALUES = ['Fair', 'Anonymous', 'Reviewed', 'Transparent', 'Constructive', 'Respectful', 'Data-driven', 'Improving together']
 const STEPS = [
   ['Prepare', 'The administrator sets up departments, programs and the assessment criteria for each.'],
   ['Evaluate', 'Students, the department head and the trainer each complete their checklist (scale 1 to 5).'],
@@ -108,8 +107,6 @@ export default function Home({ onLogin }) {
       <section className="home-stats" aria-label="At a glance">
         {stats.map(([v, l]) => <div key={l}><b><CountUp to={v} /></b><span>{l}</span></div>)}
       </section>
-
-      <div className="home-marquee" aria-hidden="true"><div>{[0, 1].map((k) => <span key={k}>{VALUES.map((v) => <em key={v + k}>{v}</em>)}</span>)}</div></div>
 
       <section className="home-sec home-why">
         <Reveal className="home-why-art"><img src="/home/team-meeting.jpeg" alt="Department colleagues reviewing teaching quality together" loading="lazy" /></Reveal>
