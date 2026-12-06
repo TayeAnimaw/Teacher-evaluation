@@ -769,3 +769,43 @@ main > * { animation: pageIn .45s ease both; }
 /* very small phones */
 @media (max-width: 400px) { .home-nav { gap: 10px; padding-left: 14px; padding-right: 14px; } .home-brand small { display: none; } .home-nav .home-btn { padding: 9px 14px; } .home-hero h1 { font-size: 30px; } main { padding: 18px 14px 56px; } header { padding: 14px; } }
 @media (min-width: 1700px) { .home-hero-text { max-width: 980px; } .hero-slide { background-position: center 8%; } }
+
+/* trainer details: wider dialog, small attractive profile card, program tabs, tidy submission table */
+.modal.wide { max-width: min(1440px, 97vw); }
+.trainer-split { grid-template-columns: 210px minmax(0, 1fr); gap: 20px; }
+.profile-card { position: sticky; top: 0; padding: 0 14px 16px; overflow: hidden; gap: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(15,23,42,.06); }
+.pc-banner { align-self: stretch; height: 64px; margin: 0 -14px 0; background: linear-gradient(120deg, var(--navy), var(--brand)); }
+.profile-card .avatar { width: 64px; height: 64px; margin-top: -32px; border: 4px solid #fff; box-shadow: 0 4px 12px rgba(15,23,42,.18); font-size: 20px; }
+.profile-card h3 { font-size: 16px; margin-top: 4px; }
+.pc-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
+.pc-tag { font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 20px; background: var(--brand-l); color: var(--brand-d); }
+.pc-tag.alt { background: #ecfdf5; color: #047857; }
+.profile-card ul { margin-top: 8px; gap: 8px; } .profile-card li { padding-top: 8px; } .profile-card li span { font-size: 13px; }
+.prog-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.prog-tab { text-align: left; background: #fff; border: 1.5px solid var(--bd); border-radius: 14px; padding: 12px 16px; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; cursor: pointer; transition: transform .2s, box-shadow .2s, border-color .2s; }
+.prog-tab:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(15,23,42,.08); }
+.prog-tab.on { border-color: var(--brand); background: linear-gradient(135deg, #f2f7ff, #fff); box-shadow: 0 8px 20px rgba(37,99,235,.14); }
+.prog-tab b { font-size: 15px; } .prog-tab .prog-v { font-size: 24px; font-weight: 800; color: var(--brand-d); grid-row: span 2; align-self: center; }
+.prog-tab small { grid-column: 1; color: var(--mu); font-size: 12px; }
+.table.subs td:first-child, .table.subs th:first-child { min-width: 0; width: 44px; padding-right: 4px; }
+.table.subs td, .table.subs th { padding: 11px 12px; } .table.subs td:nth-child(2) { white-space: nowrap; }
+.table.subs td.actions { white-space: nowrap; }
+
+/* compact overall banner and source cards (trainer details and results) */
+.overall { padding: 14px 24px; gap: 24px; margin-bottom: 12px; border-radius: 14px; }
+.overall small { font-size: 11px; }
+.overall-v { font-size: 36px; } .overall-v span { font-size: 15px; }
+.overall-g { font-size: 14px; }
+.overall-r p { margin-top: 6px; font-size: 12.5px; }
+.overall .meter { height: 8px; }
+.kpis[role="tablist"] { gap: 10px; margin-bottom: 12px; }
+.source { padding: 10px 14px; gap: 2px 10px; display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "ic t v" "ic n v" "ic m v"; align-items: center; border-radius: 12px; text-align: left; cursor: pointer; transition: transform .2s, box-shadow .2s, border-color .2s; }
+.source:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(15,23,42,.08); }
+.source.on { border-color: var(--brand); box-shadow: 0 6px 16px rgba(37,99,235,.14); }
+.source-top { grid-area: ic; display: block; } .source-top .w { display: none; } .source-top .kpi-icon { width: 36px; height: 36px; }
+.source > small:first-of-type { grid-area: t; font-weight: 700; color: var(--tx); font-size: 14px; }
+.source > .meter { grid-area: m; height: 6px; }
+.source > small:last-of-type { grid-area: n; font-size: 12px; }
+.source-v { grid-area: v; font-size: 24px; text-align: right; } .source-v span { font-size: 12px; }
+.source-open { display: none; }
+.trainer-results > .btn { padding: 7px 14px; font-size: 13px; margin-bottom: 10px; }

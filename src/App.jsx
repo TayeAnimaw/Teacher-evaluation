@@ -437,7 +437,7 @@ function SubmissionList({ kind, items, title, sub }) {
   const reviewable = kind !== 'dept'
   return (
     <Panel title={title} sub={sub} flush>
-      <div className="table-wrap"><table className="table">
+      <div className="table-wrap"><table className="table subs">
         <thead><tr><th>#</th><th>Date</th><th>Period</th><th>Program</th><th>Course</th><th>Score</th>{reviewable && <th>Status</th>}<th /></tr></thead>
         <tbody>
           {rows.slice(0, lim).map((e, i) => (
@@ -492,6 +492,12 @@ function ResultsView({ trainer: user, manage = false }) {
   const self = selfEvals.filter((e) => e.trainerId === user.id)
   const approvedSelf = self.filter((e) => e.status === 'approved')
   const mine = programs.filter((p) => (user.programs || []).includes(p.id))
+  // Averages for each program the trainer teaches, so the programs can be compared and picked.
+  const byProgram = mine.map((p) => {
+    const inPrg = (e) => (!year || e.year === year) && (!sem || e.semester === sem) && e.program === p.id
+    const x = trainerScores(user.id, { studentEvals: sAll.filter((e) => inPrg(e) && isCounted(e)), selfEvals: seAll.filter(inPrg), deptEvals: dAll.filter(inPrg) })
+    return { p, x }
+  })
   // Many students can evaluate one trainer in the same section, so student responses are summarised per course, section and period.
   const studentGroups = Object.values(stu.reduce((acc, e) => {
     const key = [e.program, e.unitId, e.section, e.year, e.semester].join('|')
@@ -507,10 +513,23 @@ function ResultsView({ trainer: user, manage = false }) {
   return (
     <>
       <div className="toolbar">
-        <Pick value={pg} onChange={setPg} all="All programs" options={mine.map((p) => [p.id, p.name])} />
         <Period year={year} setYear={setYear} sem={sem} setSem={setSem} />
         <ClearBtn active={pg || year || sem} onClick={() => { setPg(''); setYear(''); setSem('') }} />
       </div>
+      {mine.length > 0 && (
+        <div className="prog-tabs" role="tablist" aria-label="Program">
+          <button type="button" role="tab" aria-selected={!pg} className={'prog-tab' + (!pg ? ' on' : '')} onClick={() => setPg('')}>
+            <b>All programs</b><span className="prog-v">{trainerScores(user.id, { studentEvals: sAll.filter((e) => (!year || e.year === year) && (!sem || e.semester === sem) && isCounted(e)), selfEvals: seAll.filter((e) => (!year || e.year === year) && (!sem || e.semester === sem)), deptEvals: dAll.filter((e) => (!year || e.year === year) && (!sem || e.semester === sem)) }).overall?.toFixed(2) || '—'}</span>
+            <small>{mine.map((p) => p.name).join(' + ')}</small>
+          </button>
+          {byProgram.map(({ p, x }) => (
+            <button type="button" role="tab" aria-selected={pg === p.id} key={p.id} className={'prog-tab' + (pg === p.id ? ' on' : '')} onClick={() => setPg(p.id)}>
+              <b>{p.name}</b><span className="prog-v">{x.overall ? x.overall.toFixed(2) : '—'}</span>
+              <small>Students {x.student.v ? x.student.v.toFixed(2) : '—'} · Dept {x.dept.v ? x.dept.v.toFixed(2) : '—'} · Self {x.self.v ? x.self.v.toFixed(2) : '—'}</small>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="overall">
         <div>
           <small>Overall total</small>
@@ -646,11 +665,13 @@ function TrainersPage() {
             <div className="modal-body">
               <div className="trainer-split">
                 <div className="profile-card">
-                  <Avatar name={cur.name} size={72} />
+                  <div className="pc-banner" />
+                  <Avatar name={cur.name} size={64} />
                   <h3>{cur.name}</h3>
                   <span className="chip">{cur.dept}</span>
+                  <div className="pc-tags">{(cur.programs || []).map((id) => <span key={id} className="pc-tag">{programName(id)}</span>)}<span className="pc-tag alt">{empLabel(cur.employment)}</span></div>
                   <ul>
-                    {[['Programs', (cur.programs || []).map(programName).join(', ')], ['Employment', empLabel(cur.employment)], ['Sex', cur.sex], ['Email', cur.email], ['Phone', cur.phone]]
+                    {[['Email', cur.email], ['Phone', cur.phone], ['Sex', cur.sex]]
                       .map(([k, v]) => <li key={k}><small>{k}</small><span>{v || '—'}</span></li>)}
                   </ul>
                 </div>
