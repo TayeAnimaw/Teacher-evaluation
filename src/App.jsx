@@ -273,7 +273,6 @@ function Login({ onBack }) {
   return (
     <div className="login">
       <div className="login-hero">
-        <div className="logo"><img src="/admas-logo.png" alt="" className="logo-img big" /> Admas University</div>
         <h1>Quality training starts with honest feedback.</h1>
         <p>One portal for trainer self-assessment, trainee feedback and departmental review, built for TVET quality assurance.</p>
         <ul>
@@ -285,6 +284,7 @@ function Login({ onBack }) {
       </div>
       <div className="login-side">
         <div className="login-card">
+          <div className="login-brand"><img src="/admas-logo.png" alt="" width="64" height="64" /><span>Admas University<small>Trainer evaluation portal</small></span></div>
           <h2>Sign in</h2>
           <p className="muted">Use the credentials provided by your institution.</p>
           <form onSubmit={(e) => { e.preventDefault(); go(email, pw) }}>

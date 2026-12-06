@@ -751,3 +751,8 @@ main > * { animation: pageIn .45s ease both; }
 .login-hero h1, .login-hero p, .login-hero li { text-shadow: 0 2px 14px rgba(0,0,0,.55); }
 .login-hero .logo { left: auto; right: 36px; top: 32px; }
 @media (max-width: 900px) { .login-hero .logo { right: 20px; left: auto; top: 20px; } }
+
+.login-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; padding-bottom: 20px; border-bottom: 1px solid var(--bd); }
+.login-brand img { width: 64px; height: 64px; border-radius: 50%; animation: artBob 4s ease-in-out infinite; }
+.login-brand span { font-size: 20px; font-weight: 800; color: var(--navy); display: flex; flex-direction: column; line-height: 1.2; }
+.login-brand small { font-size: 13px; font-weight: 500; color: var(--mu); margin-top: 2px; }
