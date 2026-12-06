@@ -1103,3 +1103,12 @@ main { padding-top: 14px; }
 .letter-head .letter-meta { margin: 0 0 0 auto; align-self: flex-start; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; line-height: 1.4; color: #1e293b; text-align: right; }
 .letter-head .letter-meta span { font-size: 13px; color: #1e293b; }
 @media (max-width: 600px) { .letter-head { flex-wrap: wrap; } .letter-head .letter-meta { flex: 1 1 100%; align-items: flex-start; text-align: left; } }
+
+/* letter: plain and simple, no blue backgrounds */
+.letter-sheet { border: 1px solid #d1d5db; border-top: 1px solid #d1d5db; border-radius: 0; box-shadow: none; }
+.letter-sheet th { background: #fff; color: #000; border: 1px solid #000; font-size: 13.5px; letter-spacing: 0; }
+.letter-sheet td { border: 1px solid #000; }
+.letter-sheet tbody tr:nth-child(even):not(.sum) td, .letter-sheet .sum td { background: #fff; color: #000; border-color: #000; }
+.letter-sheet .sum td { font-weight: 700; }
+.letter-head b { color: #000; }
+@media print { .letter-sheet { border: 0; border-top: 0; } }
