@@ -1040,3 +1040,15 @@ main { padding-top: 14px; }
 .sig-box.right .dsig { align-items: flex-start; }
 .letter-sign .sig-box.right .stamp { left: auto; right: -4px; top: -62px; }
 .letter-sign .sig-box.right .dsig-ink { max-width: 62%; }
+
+/* both signatories together on the left, stamp on the right */
+.letter-sign { justify-content: flex-start; align-items: flex-end; gap: 26px; position: relative; flex-wrap: nowrap; }
+.letter-sign .sig-box { flex: 0 1 31%; max-width: none; min-width: 0; }
+.letter-sign .dsig-ink { font-size: 22px; white-space: normal; max-width: 100%; }
+.letter-sign > .stamp { position: static; margin-left: auto; flex: none; width: 150px; height: 150px; transform: rotate(-8deg); mix-blend-mode: multiply; opacity: .92; align-self: center; }
+@media (max-width: 700px) { .letter-sign { flex-wrap: wrap; } .letter-sign .sig-box { flex: 1 1 100%; } .letter-sign > .stamp { margin: 0 auto; width: 110px; height: 110px; } }
+.letter-sign { align-items: flex-start; }
+.letter-sign .sig-box { flex: 0 0 34%; }
+.letter-sign .dsig-ink { font-size: 19px; white-space: nowrap; }
+.letter-sign > .stamp { align-self: flex-start; margin-top: -40px; }
+@media (max-width: 700px) { .letter-sign .sig-box { flex: 1 1 100%; } .letter-sign > .stamp { margin-top: 0; align-self: center; } }

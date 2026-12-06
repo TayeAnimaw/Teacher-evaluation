@@ -100,13 +100,13 @@ function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
           <span className="line" />
           <span>Department Head, {dept}</span>
         </div>
-        <div className="sig-box right">
-          <Stamp />
+        <div className="sig-box">
           <b>Tadese Sewunet</b>
           <DigitalSig name="Tadese Sewunet" date={date} />
           <span className="line" />
           <span>Meskel Campus Dean, Admas University</span>
         </div>
+        <Stamp />
       </div>
       <p className="letter-cc"><b>CC:</b> {CC.join(' · ')}</p>
     </section>
