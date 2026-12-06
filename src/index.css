@@ -670,3 +670,11 @@ main > * { animation: pageIn .45s ease both; }
 .hero-ctrl button:hover { background: #fff; color: var(--navy); }
 .hero-ctrl .dot { width: 10px; height: 10px; padding: 0; border-radius: 10px; font-size: 0; background: rgba(255,255,255,.5); border: 0; transition: width .3s; } .hero-ctrl .dot.on { width: 28px; background: #fff; }
 @media (max-width: 900px) { .home-hero { padding: 56px 6vw 130px; min-height: 620px; } .hero-shade { background: linear-gradient(0deg, rgba(6,18,40,.85), rgba(6,18,40,.55)); } .hero-caption { bottom: 40px; } }
+
+/* hero legibility */
+.hero-shade { background: linear-gradient(90deg, rgba(5,15,34,.92) 0%, rgba(5,15,34,.74) 42%, rgba(5,15,34,.3) 78%, rgba(5,15,34,.18) 100%), linear-gradient(0deg, rgba(5,15,34,.75), transparent 45%), linear-gradient(180deg, rgba(5,15,34,.35), transparent 25%); }
+.home-hero p, .home-hero .home-points, .hero-caption-text span { text-shadow: 0 1px 12px rgba(0,0,0,.55); }
+.home-hero-text { padding: 4px 0; }
+.hero-caption-text { background: rgba(5,15,34,.45); backdrop-filter: blur(6px); padding: 10px 16px; border-radius: 0 12px 12px 0; }
+@media (max-width: 900px) { .hero-shade { background: linear-gradient(0deg, rgba(5,15,34,.9), rgba(5,15,34,.7)); } .home-hero h1 { font-size: 34px; } }
+@media (max-width: 900px) { .home-hero { padding-bottom: 210px; min-height: 0; } .hero-caption { bottom: 28px; } .hero-caption-text { border-radius: 0 12px 12px 0; } }
