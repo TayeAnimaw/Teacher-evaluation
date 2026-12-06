@@ -56,7 +56,7 @@ export default function Home({ onLogin }) {
       <header className="home-nav">
         <a className="home-brand" href="#top"><img src="/admas-logo.png" alt="" width="42" height="42" /><span>Admas University<small>Trainer evaluation portal</small></span></a>
         <nav aria-label="Sections">
-          <a href="#how">How it works</a><a href="#roles">Who it is for</a><a href="#contact">Contact</a>
+          <a href="#how">How it works</a><a href="#roles">Who it is for</a>
         </nav>
         <button className="home-btn solid" onClick={onLogin}>Sign in</button>
       </header>
