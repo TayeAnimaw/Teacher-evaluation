@@ -294,7 +294,6 @@ function Login({ onBack }) {
             <button className="btn primary wide">Sign in</button>
           </form>
           <button type="button" className="link back-home" onClick={onBack}>← Back to the home page</button>
-          <PoweredBy />
         </div>
       </div>
     </div>
