@@ -82,13 +82,13 @@ function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
       <div className="letter-head">
         <img src="/admas-logo.png" alt="" width="84" height="84" />
         <div>
-          <b>አድማስ ዩኒቨርሲቲ · Admas University</b>
-          <span>መስቀል ካምፓስ · {dept || 'Department'}</span>
+          <b>Admas University</b>
+          <span>Meskel Campus · {dept || 'Department'}</span>
         </div>
-        <div className="letter-meta"><span>ቁጥር፡ {refNo}</span><span>ቀን፡ {date}</span></div>
+        <div className="letter-meta"><span>Ref. No.: {refNo}</span><span>Date: {date}</span></div>
       </div>
-      <p><b>ለ፡ {trainer.name}</b><br />{trainer.dept} department</p>
-      <p><b>ጉዳዩ፡- <u>የግምገማ ውጤት ስለማሳወቅ</u></b><br />Subject: Notification of evaluation result</p>
+      <p><b>To: {trainer.name}</b><br />{trainer.dept} department</p>
+      <p><b>Subject: <u>Notification of evaluation result</u></b></p>
       <p>
         {year || 'All years'}{semester ? `, semester ${semester}` : ''} — your performance was evaluated by your students, by your department head and by yourself (self-evaluation). The result is shown below.
         The overall score is the weighted average of the available scores (students 50%, department 30%, self 20%) on a scale of 1–5. Only approved evaluations are counted.
@@ -108,7 +108,7 @@ function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
           <b>{head.name}</b>
           <b>Tadese Sewunet</b>
           <DigitalSig />
-          <span>Admas University · መስቀል ካምፓስ</span>
+          <span>Admas University · Meskel Campus</span>
         </div>
         <Stamp />
       </div>
@@ -147,11 +147,11 @@ export default function LettersPage({ own = false }) {
     <>
       <div className="panel">
         <div className="toolbar pad no-print">
-          {!own && <input type="search" style={{ width: 240 }} placeholder="Search trainer…" aria-label="Search trainer" value={q} onChange={(e) => setQ(e.target.value)} />}
-          {!own && !dept && <select value={dsel} onChange={(e) => setDsel(e.target.value)} aria-label="Department"><option value="">All departments</option>{store.deptNames.map((d) => <option key={d}>{d}</option>)}</select>}
-          <select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year"><option value="">All years</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</select>
-          <select value={semester} onChange={(e) => setSemester(e.target.value)} aria-label="Semester"><option value="">All semesters</option>{SEMESTERS.map((s) => <option key={s}>{s}</option>)}</select>
-          <button className="btn" disabled={!rows.length} onClick={() => { setPick('all'); setPreview(false); setTimeout(() => printAs(own && rows[0] ? `${rows[0].t.name} - Result letter` : 'Result letters'), 50) }}>{own ? "Download my letter (PDF)" : "Download all (PDF)"}</button>
+          {!own && <input type="search" className="plain-search" placeholder="Search trainer…" aria-label="Search trainer" value={q} onChange={(e) => setQ(e.target.value)} />}
+          {!own && !dept && <label className={"pick" + (dsel ? " set" : "")}><span>Department</span><select value={dsel} onChange={(e) => setDsel(e.target.value)} aria-label="Department"><option value="">All</option>{store.deptNames.map((d) => <option key={d}>{d}</option>)}</select></label>}
+          <label className={"pick" + (year ? " set" : "")}><span>Year</span><select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year"><option value="">All</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</select></label>
+          <label className={"pick" + (semester ? " set" : "")}><span>Semester</span><select value={semester} onChange={(e) => setSemester(e.target.value)} aria-label="Semester"><option value="">All</option>{SEMESTERS.map((s) => <option key={s}>{s}</option>)}</select></label>
+          <span className="spacer" /><button type="button" className="ib tb good" data-tip={own ? 'Download my letter (PDF)' : 'Download all letters (PDF)'} aria-label={own ? 'Download my letter (PDF)' : 'Download all letters (PDF)'} disabled={!rows.length} onClick={() => { setPick('all'); setPreview(false); setTimeout(() => printAs(own && rows[0] ? `${rows[0].t.name} - Result letter` : 'Result letters'), 50) }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" /></svg></button>
         </div>
         <div className="table-wrap"><table className="table">
           <thead><tr><th>Trainer</th><th>Department</th><th>Student</th><th>Department</th><th>Self</th><th>Letter score</th><th>{own ? 'Result letter' : 'Letter'}</th></tr></thead>
@@ -169,7 +169,7 @@ export default function LettersPage({ own = false }) {
           </tbody>
         </table></div>
         <Pager pager={lp.pager} />
-        <p className="hint no-print">“Download PDF” opens the print dialog — choose “Save as PDF” as the destination.</p>
+        <p className="hint no-print">To save a PDF, choose “Save as PDF” in the print dialog.</p>
       </div>
       {pick && preview && (
         <div className="modal-back no-print" onMouseDown={(e) => e.target === e.currentTarget && setPreview(false)}>
@@ -181,7 +181,7 @@ export default function LettersPage({ own = false }) {
             <div className="modal-body letter-preview">{sheets}</div>
             <div className="modal-foot">
               <button type="button" className="btn ghost" onClick={() => setPreview(false)}>Close</button>
-              <button type="button" className="btn" onClick={() => printAs(pick === 'all' ? 'Result letters' : `${(rows.find((x) => x.t.id === pick) || { t: { name: 'Result letters' } }).t.name} - Result letter`)}>Download PDF</button>
+              <button type="button" className="btn" onClick={() => printAs(pick === 'all' ? 'Result letters' : `${(rows.find((x) => x.t.id === pick) || { t: { name: 'Result letters' } }).t.name} - Result letter`)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" /></svg> Download PDF</button>
             </div>
           </div>
         </div>

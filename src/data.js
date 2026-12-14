@@ -226,11 +226,11 @@ const MASTERS = {
 // Ready-made checklists the administrator can start from (or ignore and write from scratch).
 export const TEMPLATES = [
   {
-    id: 'tpl-admas-tvet', name: 'Admas TVET (official forms)',
+    id: 'tpl-admas-tvet', name: 'Admas TVET official forms (Amharic)',
     student: ADMAS.student22, self: ADMAS.supervisor, dept: ADMAS.supervisor,
   },
   {
-    id: 'tpl-admas-degree', name: 'Admas Degree / Masters (official forms)',
+    id: 'tpl-admas-degree', name: 'Admas Degree / Masters official forms (Amharic)',
     student: ADMAS.student19, self: ADMAS.student19, dept: ADMAS.student19,
   },
   {

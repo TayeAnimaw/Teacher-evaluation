@@ -1,4 +1,3 @@
-import { PageBanner } from './Art'
 import PoweredBy from './PoweredBy'
 import { usePaged, Pager } from './Pager'
 import { Fragment, createContext, useContext, useEffect, useState } from 'react'
@@ -44,23 +43,27 @@ function Search({ value, onChange, placeholder = 'Search…' }) {
   )
 }
 
-function Pick({ value, onChange, all, options }) {
+// Compact labelled dropdown: "Department  All ▾". Pass noAll to hide the "All" choice.
+function Pick({ value, onChange, label, options, noAll = false }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={all}>
-      <option value="">{all}</option>
-      {options.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return <option key={v} value={v}>{l}</option> })}
-    </select>
+    <label className={'pick' + (value && !noAll ? ' set' : '')}>
+      <span>{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
+        {!noAll && <option value="">All</option>}
+        {options.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return <option key={v} value={v}>{l}</option> })}
+      </select>
+    </label>
   )
 }
 
 const Period = ({ year, setYear, sem, setSem }) => (
   <>
-    <Pick value={year} onChange={setYear} all="All academic years" options={YEARS} />
-    <Pick value={sem} onChange={setSem} all="All semesters" options={SEMESTERS} />
+    <Pick value={year} onChange={setYear} label="Year" options={YEARS} />
+    <Pick value={sem} onChange={setSem} label="Semester" options={SEMESTERS} />
   </>
 )
 
-const ClearBtn = ({ active, onClick }) => active ? <button type="button" className="link" onClick={onClick}>Clear filters</button> : null
+const ClearBtn = ({ active, onClick }) => active ? <button type="button" className="clear-filters" onClick={onClick}>× Clear</button> : null
 
 async function copyText(text) {
   try {
@@ -75,11 +78,13 @@ async function copyText(text) {
   }
 }
 
-function CopyButton({ text, label = 'Copy', className = 'link' }) {
+function CopyButton({ text, label = 'Copy', className = 'link', icon = false }) {
   const [done, setDone] = useState(false)
+  const copy = async () => { await copyText(text); setDone(true); setTimeout(() => setDone(false), 1800) }
+  if (icon) return <button type="button" className={'ib tb' + (done ? ' good' : '')} data-tip={done ? 'Copied' : label} aria-label={label} onClick={copy}><Icon name={done ? 'check' : 'copy'} size={16} /></button>
   return (
     <button type="button" className={className} title="Copy to clipboard"
-      onClick={async () => { await copyText(text); setDone(true); setTimeout(() => setDone(false), 1800) }}>
+      onClick={copy}>
       {done ? '✓ Copied' : label}
     </button>
   )
@@ -111,6 +116,11 @@ const ICONS = {
   x: 'M6 6l12 12M18 6L6 18',
   lock: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',
   unlock: 'M6 11h12v9H6zM8 11V8a4 4 0 017.5-1.5',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  upload: 'M12 15V3m0 0L8 7m4-4l4 4M4 21h16',
+  file: 'M14 3H6v18h12V7l-4-4zM14 3v4h4M9 13h6M9 17h6',
+  key: 'M15 7a4 4 0 11-3.5 5.9L4 20v-3h3v-3h3l1.5-1.5A4 4 0 0115 7z',
+  plus: 'M12 5v14M5 12h14',
 }
 const Icon = ({ name, size = 18 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -138,6 +148,23 @@ function Field({ label, required = true, children, hint }) {
       {children}
       {hint && <span className="hint">{hint}</span>}
     </label>
+  )
+}
+
+// Program picker: "All" plus TVET, Degree, Masters as checkboxes. value is an array of program ids.
+function ProgramChecks({ value = [], onChange }) {
+  const { programs } = useStore()
+  const all = programs.length > 0 && programs.every((p) => value.includes(p.id))
+  return (
+    <div className="checks">
+      <label className="check all"><input type="checkbox" checked={all} onChange={(e) => onChange(e.target.checked ? programs.map((p) => p.id) : [])} /> All</label>
+      {programs.map((p) => (
+        <label key={p.id} className="check">
+          <input type="checkbox" checked={value.includes(p.id)} onChange={(e) => onChange(e.target.checked ? [...value, p.id] : value.filter((x) => x !== p.id))} />
+          {p.name}
+        </label>
+      ))}
+    </div>
   )
 }
 
@@ -279,18 +306,13 @@ function Login({ onBack }) {
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
   const [err, setErr] = useState('')
-  const go = (e, p) => setErr(login(e, p))
+  const [busy, setBusy] = useState(false)
+  const go = (e, p) => { if (busy) return; setBusy(true); setErr(''); login(e, p).then((m) => { setErr(m); setBusy(false) }) }
   return (
     <div className="login">
       <div className="login-hero">
         <h1>Quality training starts with honest feedback.</h1>
-        <p>One portal for trainer self-assessment, trainee feedback and departmental review, built for TVET quality assurance.</p>
-        <ul>
-          <li><Icon name="check" size={16} /> Trainers reflect on their own delivery</li>
-          <li><Icon name="check" size={16} /> Trainees rate their trainers anonymously with shared student access</li>
-          <li><Icon name="check" size={16} /> Department heads review and approve</li>
-          <li><Icon name="check" size={16} /> Administrators register users and monitor results</li>
-        </ul>
+        <p>One portal for trainer self-assessment, trainee feedback and departmental review, built for TVET quality assurance. Trainers reflect on their own delivery, trainees rate their trainers anonymously with shared student access, department heads review and approve, and administrators register users and monitor results.</p>
       </div>
       <div className="login-side">
         <div className="login-card">
@@ -354,7 +376,8 @@ function SelfEvalForm() {
           <Field label="Semester"><Select value={f.semester} onChange={set('semester')} options={SEMESTERS} /></Field>
         </div>
         <Field label={`${prog?.unitLabel ?? 'Unit / course'} you are currently delivering`}>
-          <Select value={f.unitId} onChange={set('unitId')} options={units.map((u) => [u.id, u.title])} placeholder={f.program ? 'Select…' : 'Choose a program first'} />
+          <Select value={f.unitId} onChange={set('unitId')} options={units.map((u) => [u.id, u.title])} placeholder={!f.program ? 'Choose a program first' : units.length ? 'Select…' : 'None added yet'} />
+          {f.program && !units.length && <span className="hint">No {(prog?.unitLabel || 'unit').toLowerCase()}s are registered for {prog?.name} in your department yet. Ask the administrator to add them under Departments → Manage.</span>}
         </Field>
       </Panel>
       <Panel title="2 · Self-assessment checklist" sub={prog ? `${prog.name} program · rate how well each statement describes you.` : 'Choose a program above.'}>
@@ -386,7 +409,7 @@ function MySelfEvals() {
     <Panel title="Submission history" sub="Self-evaluations you have sent for approval." flush>
       <div className="toolbar pad">
         <Search value={q} onChange={setQ} placeholder="Search unit or note…" />
-        <Pick value={st} onChange={setSt} all="Any status" options={['pending', 'approved', 'rejected']} />
+        <Pick value={st} onChange={setSt} label="Status" options={[['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected']]} />
         <Period year={year} setYear={setYear} sem={sem} setSem={setSem} />
         <ClearBtn active={q || st || year || sem} onClick={() => { setQ(''); setSt(''); setYear(''); setSem('') }} />
       </div>
@@ -621,9 +644,9 @@ function ResultsView({ trainer: user, manage = false, profile = null }) {
             )}
           </div>
           <div className="rv-filters top-right">
-            <label><small>Academic year</small><select value={year} onChange={(e) => setYear(e.target.value)}><option value="">All academic years</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</select></label>
-            <label><small>Semester</small><select value={sem} onChange={(e) => setSem(e.target.value)}><option value="">All semesters</option>{SEMESTERS.map((x) => <option key={x}>{x}</option>)}</select></label>
-            <label><small>Program</small><select value={pg} onChange={(e) => setPg(e.target.value)}><option value="">All programs</option>{mine.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+            <label><small>Year</small><select value={year} onChange={(e) => setYear(e.target.value)}><option value="">All</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</select></label>
+            <label><small>Semester</small><select value={sem} onChange={(e) => setSem(e.target.value)}><option value="">All</option>{SEMESTERS.map((x) => <option key={x}>{x}</option>)}</select></label>
+            <label><small>Program</small><select value={pg} onChange={(e) => setPg(e.target.value)}><option value="">All</option>{mine.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
             {(pg || year || sem) && <button type="button" className="link" onClick={() => { setPg(''); setYear(''); setSem('') }}>Clear filters</button>}
           </div>
           </div>
@@ -685,30 +708,62 @@ function TrainersPage() {
   const [dept, setDept] = useState('')
   const [pg, setPg] = useState('')
   const [emp, setEmp] = useState('')
+  const [year, setYear] = useState('')
+  const [sem, setSem] = useState('')
+  const [order, setOrder] = useState('high')
+  const [limit, setLimit] = useState('')
   const [open, setOpen] = useState(null)
   const scope = user.dept || dept
-  const rows = trainers
-    .filter((t) => (!user.dept || t.dept === user.dept) && (!dept || t.dept === dept) && (!pg || (t.programs || []).includes(pg)) && (!emp || t.employment === emp) &&
-      hit(q, t.name, t.phone || '', t.email, t.dept, t.employment || ''))
-    .map((t) => ({ t, sc: trainerScores(t.id, store) }))
+  const inScope = (e) => (!year || e.year === year) && (!sem || e.semester === sem) && (!pg || e.program === pg)
+  const evals = { studentEvals: store.studentEvals.filter(inScope), deptEvals: store.deptEvals.filter(inScope), selfEvals: store.selfEvals.filter(inScope) }
+  // Rank every trainer in scope by overall result (unscored trainers have no rank and go last).
+  const ranked = trainers
+    .filter((t) => (!user.dept || t.dept === user.dept) && (!dept || t.dept === dept) && (!pg || (t.programs || []).includes(pg)) && (!emp || t.employment === emp))
+    .map((t) => ({ t, sc: trainerScores(t.id, evals) }))
+    .sort((a, b) => (b.sc.overall || 0) - (a.sc.overall || 0) || b.sc.student.n - a.sc.student.n || a.t.name.localeCompare(b.t.name))
+    .map((r, i) => ({ ...r, rank: r.sc.overall ? i + 1 : null }))
+  const scored = ranked.filter((r) => r.rank), unscored = ranked.filter((r) => !r.rank)
+  const ordered = order === 'low' ? [...scored].reverse().concat(unscored) : order === 'name' ? [...ranked].sort((a, b) => a.t.name.localeCompare(b.t.name)) : ranked
+  const n = parseInt(limit, 10)
+  const rows = (n > 0 ? (order === 'name' ? ordered : ordered.filter((r) => r.rank)).slice(0, n) : ordered)
+    .filter(({ t }) => hit(q, t.name, t.phone || '', t.email, t.dept, t.employment || ''))
   const { rows: pageRows, pager } = usePaged(rows, 10)
+  const title = n > 0 && order !== 'name' ? `${order === 'low' ? 'Lowest' : 'Top'} ${n} trainers` : 'Trainers'
+  const exportCsv = () => {
+    const f = (v) => (v ? v.toFixed(2) : '')
+    const lines = [['Rank', 'Trainer', 'Department', 'Programs', 'Status', 'Students', 'Department', 'Self', 'Overall'],
+      ...rows.map(({ t, sc, rank }) => [rank || '', t.name, t.dept, (t.programs || []).map(programName).join(' + '), empLabel(t.employment), f(sc.student.v), f(sc.dept.v), f(sc.self.v), f(sc.overall)])]
+    const blob = new Blob([lines.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' })
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${title.toLowerCase().replace(/\s+/g, '-')}.csv` })
+    a.click(); URL.revokeObjectURL(a.href)
+  }
   const cur = open && trainers.find((t) => t.id === open)
   return (
     <>
       <div className="toolbar">
         <Search value={q} onChange={setQ} placeholder="Search by name, phone, email…" />
-        {!user.dept && <Pick value={dept} onChange={setDept} all="All departments" options={deptNames} />}
-        <Pick value={pg} onChange={setPg} all="All programs" options={programs.map((p) => [p.id, p.name])} />
-        <Pick value={emp} onChange={setEmp} all="Full-time and part-time" options={[['Fulltime', 'Full-time'], ['Part-time', 'Part-time']]} />
-        <ClearBtn active={q || dept || pg || emp} onClick={() => { setQ(''); setDept(''); setPg(''); setEmp('') }} />
+        {!user.dept && <Pick value={dept} onChange={setDept} label="Department" options={deptNames} />}
+        <Pick value={pg} onChange={setPg} label="Program" options={programs.map((p) => [p.id, p.name])} />
+        <Pick value={emp} onChange={setEmp} label="Type" options={[['Fulltime', 'Full-time'], ['Part-time', 'Part-time']]} />
+        <Period year={year} setYear={setYear} sem={sem} setSem={setSem} />
+        <Pick value={order} onChange={setOrder} label="Order" noAll options={[['high', 'Highest first'], ['low', 'Lowest first'], ['name', 'Name A–Z']]} />
+        <label className="pick num">
+          <span>Show</span>
+          <input type="number" min="1" placeholder="All" list="rank-counts" value={limit} onChange={(e) => setLimit(e.target.value.replace(/\D/g, ''))} aria-label="How many trainers to show" />
+        </label>
+        <datalist id="rank-counts"><option value="5" /><option value="10" /><option value="20" /><option value="50" /></datalist>
+        <ClearBtn active={q || dept || pg || emp || year || sem || limit || order !== 'high'} onClick={() => { setQ(''); setDept(''); setPg(''); setEmp(''); setYear(''); setSem(''); setLimit(''); setOrder('high') }} />
+        <span className="spacer" />
+        <IconBtn icon="download" label="Export CSV" tone="tb" onClick={exportCsv} disabled={!rows.length} />
       </div>
-      <Panel title={`Trainers${scope ? ' · ' + scope : ''}`} sub="Average scores from students, the department and the trainer. Click a row to see the full evaluations." flush>
+      <Panel title={`${title}${scope ? ' · ' + scope : ''}`} sub={`${rows.length} shown · click a row for full details`} flush>
         <div className="table-wrap"><table className="table">
-          <thead><tr><th>Trainer</th><th>Department</th><th>Programs</th><th>Status</th><th>Students</th><th>Department</th><th>Self</th><th>Overall</th><th /></tr></thead>
+          <thead><tr><th className="rank-col">#</th><th>Trainer</th><th>Department</th><th>Programs</th><th>Status</th><th>Students</th><th>Department</th><th>Self</th><th>Overall</th><th /></tr></thead>
           <tbody>
-            {pageRows.map(({ t, sc }) => (
+            {pageRows.map(({ t, sc, rank }) => (
               <tr key={t.id} className="clickable" onClick={() => setOpen(t.id)}>
-                <td><div className="person"><Avatar name={t.name} size={32} /><span><b>{t.name}</b><small>{t.phone}</small></span></div></td>
+                <td className="rank-col">{rank ? <span className={'rank-n ' + (['gold', 'silver', 'bronze'][rank - 1] || 'plain')}>{rank}</span> : <span className="muted">—</span>}</td>
+                <td><div className="person"><Avatar name={t.name} size={30} /><b>{t.name}</b></div></td>
                 <td>{t.dept}</td>
                 <td>{(t.programs || []).map(programName).join(', ') || '—'}</td>
                 <td>{empLabel(t.employment)}</td>
@@ -729,7 +784,6 @@ function TrainersPage() {
             <div className="modal-body">
               <ResultsView trainer={cur} manage profile={(
                 <div className="profile-card">
-                  <div className="pc-banner" />
                   <Avatar name={cur.name} size={64} />
                   <h3>{cur.name}</h3>
                   <span className="chip">{cur.dept}</span>
@@ -774,14 +828,14 @@ function StudentForm() {
       addStudentEval({ ...f, program: prog.id, dept: user.dept, level: Number(f.level), ratings: Object.fromEntries(criteria.map((c) => [c.id, f.ratings[c.id]])) })
       setDone(true)
     }}>
-      <div className="notice"><Icon name="shield" size={18} /> Your response is anonymous. You are signed in for <b>&nbsp;{prog.name} · {user.dept}&nbsp;</b> and can only evaluate trainers of this department.</div>
+      <p className="subtle-note"><Icon name="shield" size={15} /> Anonymous · {prog.name} · {user.dept}</p>
       {total > 0 && <Progress done={answered} total={total} />}
       <Panel title="1 · Class details" sub={`Tell us which ${prog.unitLabel.toLowerCase()} and trainer you are evaluating.`}>
         <div className="grid2">
           <Field label="Program"><input value={prog.name} disabled /></Field>
           <Field label="Department"><input value={user.dept} disabled /></Field>
           <Field label="Trainer being evaluated"><Select value={f.trainerId} onChange={set('trainerId')} options={trainers.map((t) => [t.id, t.name])} /></Field>
-          <Field label={prog.unitLabel}><Select value={f.unitId} onChange={set('unitId')} options={units.map((u) => [u.id, u.title])} /></Field>
+          <Field label={prog.unitLabel} hint={units.length ? undefined : `No ${prog.unitLabel.toLowerCase()}s have been added for ${prog.name} in ${user.dept} yet. Please tell the department or administrator.`}><Select value={f.unitId} onChange={set('unitId')} options={units.map((u) => [u.id, u.title])} placeholder={units.length ? 'Select…' : 'None added yet'} /></Field>
           <Field label="Field of profession"><Select value={f.field} onChange={set('field')} options={fieldsOf(user.dept)} /></Field>
           <Field label="Section"><Select value={f.section} onChange={set('section')} options={SECTIONS} /></Field>
         </div>
@@ -816,11 +870,13 @@ function Approvals() {
   const [q, setQ] = useState('')
   const [year, setYear] = useState('')
   const [sem, setSem] = useState('')
+  const [open, setOpen] = useState(null)
   const mineAll = selfEvals.filter((e) => trainers.find((t) => t.id === e.trainerId)?.dept === user.dept)
   const list = mineAll.filter((e) => (filter === 'all' || e.status === filter) && (!year || e.year === year) && (!sem || e.semester === sem) &&
     hit(q, trainerName(e.trainerId), userOf(e.trainerId)?.phone || '', unitTitle(e.unitId)))
   const apPg = usePaged(list, 10)
   const count = (s) => mineAll.filter((e) => s === 'all' || e.status === s).length
+  const cur = open && mineAll.find((e) => e.id === open)
   return (
     <Panel title="Self-evaluation review queue" sub={`${user.dept} department`} right={
       <div className="tabs">{['pending', 'approved', 'rejected', 'all'].map((s) => (
@@ -833,29 +889,54 @@ function Approvals() {
         <ClearBtn active={q || year || sem} onClick={() => { setQ(''); setYear(''); setSem('') }} />
       </div>
       {!list.length && <Empty icon="check" text="Nothing to review here." />}
-      {apPg.rows.map((e) => (
-        <details key={e.id} className="review-card">
-          <summary>
-            <Avatar name={trainerName(e.trainerId)} />
-            <span className="rc-main"><b>{trainerName(e.trainerId)}</b><small>{programName(e.program)} · {unitTitle(e.unitId)} · {e.year} · Sem {e.semester}</small></span>
-            <Score v={avg(e.ratings)} /><Badge status={e.status} />
-          </summary>
-          <div className="rc-body">
-            <CriteriaReadout rec={e} type="self" />
-            {e.comment && <blockquote>“{e.comment}”<small>Trainer reflection</small></blockquote>}
-            {e.status === 'pending' ? (
-              <div className="decision">
-                <textarea rows={2} placeholder="Add a note for the trainer (optional)" value={notes[e.id] || ''} onChange={(ev) => setNotes({ ...notes, [e.id]: ev.target.value })} />
-                <div>
-                  <button className="btn success" onClick={() => review(e.id, 'approved', notes[e.id] || '')}>Approve</button>
-                  <button className="btn danger" onClick={() => review(e.id, 'rejected', notes[e.id] || '')}>Reject</button>
-                </div>
+      {list.length > 0 && (
+        <div className="table-wrap flush-x"><table className="table">
+          <thead><tr><th>Trainer</th><th>Program</th><th>Unit / course</th><th>Period</th><th>Score</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            {apPg.rows.map((e) => (
+              <tr key={e.id} className="clickable" onClick={() => setOpen(e.id)}>
+                <td><div className="person"><Avatar name={trainerName(e.trainerId)} size={30} /><b>{trainerName(e.trainerId)}</b></div></td>
+                <td>{programName(e.program)}</td><td>{unitTitle(e.unitId)}</td><td>{e.year} · Sem {e.semester}</td>
+                <td><Score v={avg(e.ratings)} /></td><td><Badge status={e.status} /></td>
+                <td className="actions" onClick={(ev) => ev.stopPropagation()}>
+                  <IconBtn icon="eye" label={e.status === 'pending' ? 'Review' : 'View details'} onClick={() => setOpen(e.id)} />
+                  {e.status === 'pending' && <>
+                    <IconBtn icon="check" label="Approve" tone="good" onClick={() => review(e.id, 'approved', '')} />
+                    <IconBtn icon="x" label="Reject" tone="red" onClick={() => review(e.id, 'rejected', '')} />
+                  </>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      )}
+      {cur && (
+        <div className="modal-back" onMouseDown={(ev) => ev.target === ev.currentTarget && setOpen(null)}>
+          <div className="modal dept-modal" role="dialog" aria-label="Self-evaluation">
+            <div className="modal-head"><h2>Self-evaluation</h2><button type="button" className="x" aria-label="Close" onClick={() => setOpen(null)}>×</button></div>
+            <div className="modal-body">
+              <div className="dd-head">
+                <Avatar name={trainerName(cur.trainerId)} size={52} />
+                <div><h3>{trainerName(cur.trainerId)}</h3><p>{programName(cur.program)} · {unitTitle(cur.unitId)} · {cur.year} · Sem {cur.semester}</p></div>
+                <span style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}><Score v={avg(cur.ratings)} /><Badge status={cur.status} /></span>
               </div>
-            ) : <p className="muted">Decision note: {e.headNote || '—'}</p>}
+              <CriteriaReadout rec={cur} type="self" />
+              {cur.comment && <blockquote>“{cur.comment}”<small>Trainer reflection</small></blockquote>}
+              {cur.status === 'pending'
+                ? <textarea rows={2} placeholder="Add a note for the trainer (optional)" value={notes[cur.id] || ''} onChange={(ev) => setNotes({ ...notes, [cur.id]: ev.target.value })} />
+                : <p className="muted">Decision note: {cur.headNote || '—'}</p>}
+            </div>
+            <div className="modal-foot">
+              <button className="btn" onClick={() => setOpen(null)}>Close</button>
+              {cur.status === 'pending' && <>
+                <button className="btn danger" onClick={() => { review(cur.id, 'rejected', notes[cur.id] || ''); setOpen(null) }}>Reject</button>
+                <button className="btn success" onClick={() => { review(cur.id, 'approved', notes[cur.id] || ''); setOpen(null) }}>Approve</button>
+              </>}
+            </div>
           </div>
-        </details>
-      ))}
-      <Pager pager={apPg.pager} sizes={[5, 10, 25]} />
+        </div>
+      )}
+      <Pager pager={apPg.pager} sizes={[10, 25, 50]} />
     </Panel>
   )
 }
@@ -1010,6 +1091,7 @@ function Dashboard({ dept }) {
   const [q, setQ] = useState('')
   const [dp, setDp] = useState('')
   const [pg, setPg] = useState('')
+  const [topBy, setTopBy] = useState('overall')
   const trainers = all.filter((t) => t.active && (!dept || t.dept === dept))
   const ids = new Set(trainers.map((t) => t.id))
   const inScope = (e) => ids.has(e.trainerId) && (!year || e.year === year) && (!sem || e.semester === sem) && (!pg || e.program === pg)
@@ -1018,7 +1100,6 @@ function Dashboard({ dept }) {
   const scored = rows.filter((r) => r.sc.overall)
   const overall = mean(scored.map((r) => r.sc.overall))
   const shown = rows.filter((r) => (!dp || r.t.dept === dp) && hit(q, r.t.name, r.t.phone || '', r.t.email, r.t.dept))
-  const trPg = usePaged(shown, 10)
   const ranked = [...scored].sort((a, b) => b.sc.overall - a.sc.overall)
   const waitingSelf = selfEvals.filter((e) => e.status === 'pending' && ids.has(e.trainerId)).length
   const waitingStudent = allStudentEvals.filter((e) => e.status === 'pending' && ids.has(e.trainerId)).length
@@ -1041,18 +1122,26 @@ function Dashboard({ dept }) {
     a.click()
     URL.revokeObjectURL(a.href)
   }
-  const person = (r) => <div className="person"><Avatar name={r.t.name} size={30} /><span><b>{r.t.name}</b><small>{r.t.dept}</small></span></div>
+  const person = (r) => <div className="person"><Avatar name={r.t.name} size={30} /><b>{r.t.name}</b></div>
+  // Top 10: either over the filtered period (overall) or only the most recent semester with results.
+  const lastKey = periods[periods.length - 1]
+  const [ly, ls] = lastKey ? lastKey.split('|') : []
+  const inLast = (e) => ids.has(e.trainerId) && e.year === ly && e.semester === ls && (!pg || e.program === pg)
+  const topSource = topBy === 'last'
+    ? shown.map((r) => ({ ...r, sc: trainerScores(r.t.id, { studentEvals: studentEvals.filter(inLast), deptEvals: deptEvals.filter(inLast), selfEvals: selfEvals.filter(inLast) }), n: studentEvals.filter((e) => inLast(e) && e.trainerId === r.t.id).length }))
+    : shown
+  const top = topSource.filter((r) => r.sc.overall).sort((a, b) => b.sc.overall - a.sc.overall || b.n - a.n).slice(0, 10)
 
   return (
     <>
       <div className="toolbar">
         <Search value={q} onChange={setQ} placeholder="Search trainer name, phone, department…" />
-        {!dept && <Pick value={dp} onChange={setDp} all="All departments" options={deptNames} />}
-        <Pick value={pg} onChange={setPg} all="All programs" options={programs.map((x) => [x.id, x.name])} />
+        {!dept && <Pick value={dp} onChange={setDp} label="Department" options={deptNames} />}
+        <Pick value={pg} onChange={setPg} label="Program" options={programs.map((x) => [x.id, x.name])} />
         <Period year={year} setYear={setYear} sem={sem} setSem={setSem} />
         <ClearBtn active={q || dp || pg || year || sem} onClick={() => { setQ(''); setDp(''); setPg(''); setYear(''); setSem('') }} />
         <span className="spacer" />
-        <button className="btn" onClick={exportCsv}><Icon name="download" size={16} /> Export CSV</button>
+        <IconBtn icon="download" label="Export CSV" tone="tb" onClick={exportCsv} />
       </div>
 
       <div className="hero-stats">
@@ -1084,7 +1173,6 @@ function Dashboard({ dept }) {
               <div key={label} className="bar-row act"><span className="bar-l">{label}</span><span className="meter"><i style={{ width: `${(n / actMax) * 100}%`, background: color }} /></span><b>{n}</b></div>
             ))}
           </div>
-          <p className="hint">{waitingStudent} student response{waitingStudent === 1 ? '' : 's'} and {waitingSelf} self evaluation{waitingSelf === 1 ? '' : 's'} are waiting for the department head.</p>
         </Panel>
       </div>
 
@@ -1099,7 +1187,6 @@ function Dashboard({ dept }) {
       <div className="cols">
         <Panel title="Trend by semester" sub="Average rating from students and the department">
           {trend.length ? <TrendLine points={trend} /> : <Empty icon="chart" text="No evaluations yet." />}
-          {trend.length === 1 && <p className="hint">The line appears once there are results from a second semester.</p>}
         </Panel>
         <div className="cols two-lists">
           <Panel title="Top performers" sub="Highest overall result">
@@ -1113,13 +1200,20 @@ function Dashboard({ dept }) {
         </div>
       </div>
 
-      <Panel title="All trainers" sub={`${shown.length} of ${rows.length} shown`} flush>
+      <Panel title="Top 10 trainers" sub={topBy === 'last' ? (lastKey ? `Last semester: ${ly} · Semester ${ls}` : 'No semester results yet') : (year || sem ? `${year || 'All years'} · ${sem ? 'Semester ' + sem : 'all semesters'}` : 'Overall, all periods')} flush right={
+        <div className="seg" role="tablist">
+          <button type="button" className={topBy === 'overall' ? 'on' : ''} onClick={() => setTopBy('overall')}>Overall</button>
+          <button type="button" className={topBy === 'last' ? 'on' : ''} onClick={() => setTopBy('last')}>Last semester</button>
+        </div>
+      }>
         <div className="table-wrap"><table className="table">
-          <thead><tr><th>Trainer</th><th>Status</th><th>Responses</th><th>Students</th><th>Department</th><th>Self</th><th>Overall</th></tr></thead>
+          <thead><tr><th className="rank-col">#</th><th>Trainer</th><th>Department</th><th>Status</th><th>Responses</th><th>Students</th><th>Department</th><th>Self</th><th>Overall</th></tr></thead>
           <tbody>
-            {trPg.rows.map((r) => (
+            {top.map((r, i) => (
               <tr key={r.t.id}>
+                <td className="rank-col"><span className={'rank-n ' + (['gold', 'silver', 'bronze'][i] || 'plain')}>{i + 1}</span></td>
                 <td>{person(r)}</td>
+                <td>{r.t.dept}</td>
                 <td>{empLabel(r.t.employment)}</td>
                 <td>{r.n}</td>
                 <td><Score v={r.sc.student.v} /></td><td><Score v={r.sc.dept.v} /></td><td><Score v={r.sc.self.v} /></td>
@@ -1128,104 +1222,29 @@ function Dashboard({ dept }) {
             ))}
           </tbody>
         </table></div>
-        {!shown.length && <Empty icon="users" text="No trainers match your search." />}
-        <Pager pager={trPg.pager} />
+        {!top.length && <Empty icon="star" text="No results yet for this selection." />}
       </Panel>
       {!dept && <button className="btn danger" onClick={() => ask('Reset all demo data? Every user, evaluation and setting returns to the sample data.', { label: 'Reset demo data' }).then((ok) => ok && reset())}>Reset demo data</button>}
     </>
   )
 }
 
-function TopTen({ dept: fixedDept }) {
-  const { studentEvals, selfEvals, deptEvals, trainers: all, deptNames, programs } = useStore()
-  const [pg, setPg] = useState('')
-  const [dept, setDept] = useState(fixedDept || '')
-  const [q, setQ] = useState('')
-  const [year, setYear] = useState('')
-  const [sem, setSem] = useState('')
-  const inScope = (e) => (!year || e.year === year) && (!sem || e.semester === sem) && (!pg || e.program === pg)
-  // Ranked by the overall result (students, department and approved self evaluation, weighted).
-  const S = studentEvals.filter(inScope), D = deptEvals.filter(inScope), SE = selfEvals.filter(inScope)
-  const ranked = all
-    .filter((t) => t.active && (!dept || t.dept === dept))
-    .map((t) => { const sc = trainerScores(t.id, { studentEvals: S, deptEvals: D, selfEvals: SE }); return { t, sc, n: sc.student.n, score: sc.overall } })
-    .filter((r) => r.score > 0)
-    .sort((a, b) => b.score - a.score || b.n - a.n)
-    .slice(0, 10)
-  const view = ranked.map((r, i) => ({ r, i })).filter(({ r }) => hit(q, r.t.name, r.t.phone || '', r.t.dept))
-  const podium = [ranked[1], ranked[0], ranked[2]]
-  const medal = ['gold', 'silver', 'bronze']
-
-  const exportCsv = () => {
-    const lines = [['Rank', 'Trainer', 'Department', 'Student responses', 'Students', 'Department', 'Self (approved)', 'Overall'],
-      ...ranked.map((r, i) => [i + 1, r.t.name, r.t.dept, r.n, r.sc.student.v.toFixed(2), r.sc.dept.v.toFixed(2), r.sc.self.v ? r.sc.self.v.toFixed(2) : '', r.score.toFixed(2)])]
-    const blob = new Blob([lines.map((l) => l.map((c) => `"${c}"`).join(',')).join('\n')], { type: 'text/csv' })
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'top-10-trainers.csv' })
-    a.click()
-    URL.revokeObjectURL(a.href)
-  }
-
-  return (
-    <>
-      <div className="toolbar">
-        <Search value={q} onChange={setQ} placeholder="Find a trainer in the Top 10…" />
-        {!fixedDept && <select value={dept} onChange={(e) => setDept(e.target.value)}><option value="">All departments</option>{deptNames.map((d) => <option key={d}>{d}</option>)}</select>}
-        <Pick value={pg} onChange={setPg} all="All programs" options={programs.map((x) => [x.id, x.name])} />
-        <Period year={year} setYear={setYear} sem={sem} setSem={setSem} />
-        <ClearBtn active={q || (!fixedDept && dept) || pg || year || sem} onClick={() => { setQ(''); if (!fixedDept) setDept(''); setPg(''); setYear(''); setSem('') }} />
-        <span className="spacer" />
-        <button className="btn" onClick={exportCsv} disabled={!ranked.length}><Icon name="download" size={16} /> Export CSV</button>
-      </div>
-      {!ranked.length ? <Panel><Empty icon="star" text="No evaluations match these filters." /></Panel> : (
-        <>
-          <div className="podium">
-            {podium.map((r) => {
-              if (!r) return <div key="empty" />
-              const pos = ranked.indexOf(r)
-              return (
-                <div key={r.t.id} className={'pod ' + medal[pos]}>
-                  <span className="pod-medal">{pos + 1}</span>
-                  <Avatar name={r.t.name} size={pos === 0 ? 72 : 60} />
-                  <h3>{r.t.name}</h3>
-                  <small>{r.t.dept}</small>
-                  <div className="pod-score">{r.score.toFixed(2)}<span> / 5</span></div>
-                  <small>{r.n} student response{r.n === 1 ? '' : 's'}</small>
-                </div>
-              )
-            })}
-          </div>
-          <Panel title="Top 10 rated trainers" sub={`Ranked by overall result: students ${WEIGHTS.student}%, department ${WEIGHTS.dept}%, approved self ${WEIGHTS.self}%.`} flush>
-            <div className="table-wrap"><table className="table">
-              <thead><tr><th>Rank</th><th>Trainer</th><th>Department</th><th>Responses</th><th>Students</th><th>Department</th><th>Self</th><th>Overall</th></tr></thead>
-              <tbody>
-                {view.map(({ r, i }) => (
-                  <tr key={r.t.id}>
-                    <td><span className={'rank-n ' + (medal[i] || 'plain')}>{i + 1}</span></td>
-                    <td><div className="person"><Avatar name={r.t.name} /><span><b>{r.t.name}</b><small>{empLabel(r.t.employment)}</small></span></div></td>
-                    <td>{r.t.dept}</td>
-                    <td>{r.n}</td>
-                    <td><Score v={r.sc.student.v} /></td><td><Score v={r.sc.dept.v} /></td><td><Score v={r.sc.self.v} /></td>
-                    <td><div className="inline-meter"><Meter v={r.score} /><Score v={r.score} /></div></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table></div>
-            {!view.length && <Empty icon="users" text="No one in the Top 10 matches your search." />}
-          </Panel>
-        </>
-      )}
-    </>
-  )
+// Confirmation text that lists everything deleting a department removes.
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
+function deptDeleteMsg(d, users, units, access) {
+  const us = users.filter((u) => u.dept === d.name)
+  const parts = [plural(us.filter((u) => u.role === 'trainer').length, 'trainer'), plural(us.filter((u) => u.role === 'head').length, 'head'),
+    plural(units.filter((u) => u.dept === d.name).length, 'unit'), plural(access.filter((a) => a.dept === d.name).length, 'student login')]
+  return `Delete the ${d.name} department? This also deletes ${parts.join(', ')}, and every evaluation of those trainers. This cannot be undone.`
 }
 
-function DepartmentCard({ d }) {
+function DepartmentManage({ d, onClose }) {
   const ask = useConfirm()
   const { users, units, updateDepartment, deleteDepartment, addUnit, deleteUnit, programs, programName, assignHead, unassignHead, addHeadFor, access } = useStore()
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState(d.name)
   const [field, setField] = useState('')
   const [unit, setUnit] = useState('')
-  const [up, setUp] = useState(programs[0]?.id || '')
+  const [up, setUp] = useState('all')
   const [msg, setMsg] = useState('')
   const [pickHead, setPickHead] = useState('')
   const [nh, setNh] = useState({ name: '', email: '', phone: '', password: '' })
@@ -1234,18 +1253,12 @@ function DepartmentCard({ d }) {
   const head = members.find((u) => u.role === 'head' && u.active)
   const myUnits = units.filter((u) => u.dept === d.name)
   const spare = users.filter((u) => u.role === 'head' && !u.dept)
-  const nTrainers = members.filter((u) => u.role === 'trainer').length
   const run = (res, after) => { setMsg(res || ''); if (!res && after) after() }
   return (
-    <section className="panel dept">
-      <div className="dept-top">
-        <span className="kpi-icon"><Icon name="building" size={20} /></span>
-        <div className="dept-main"><h2>{d.name}</h2>
-          <p>{head ? `Head: ${head.name}` : <em className="warn">No department head assigned</em>} · {nTrainers} trainer{nTrainers === 1 ? '' : 's'} · {d.fields.length} field{d.fields.length === 1 ? '' : 's'} · {myUnits.length} unit{myUnits.length === 1 ? '' : 's'}</p></div>
-        <button className={'btn' + (open ? '' : ' primary')} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Manage department'}</button>
-      </div>
-      {open && (
-        <div className="dept-body">
+    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal dept-modal" role="dialog" aria-label={`Manage ${d.name}`}>
+        <div className="modal-head"><h2>Manage {d.name}</h2><button type="button" className="x" aria-label="Close" onClick={onClose}>×</button></div>
+        <div className="modal-body dept-body">
           <div className="dsec">
           <div className="dsec-h"><span className="dsec-n">1</span><div><h4>Department head</h4><p>The head approves submissions and evaluates the trainers of this department.</p></div></div>
           <div className="head-box">
@@ -1284,7 +1297,7 @@ function DepartmentCard({ d }) {
           <div className="dsec">
           <div className="dsec-h"><span className="dsec-n">3</span><div><h4>Fields of profession</h4><p>The areas of study offered in this department. Click × to remove one.</p></div></div>
           <div className="chips">
-            {d.fields.map((f) => <span key={f} className="chip-x">{f}<button aria-label={`Remove ${f}`} onClick={() => run(updateDepartment(d.id, { name: d.name, fields: d.fields.filter((x) => x !== f) }))}>×</button></span>)}
+            {d.fields.map((f) => <span key={f} className="chip-x">{f}<button aria-label={`Remove ${f}`} onClick={() => ask(`Remove the field “${f}” from ${d.name}?`, { label: 'Remove' }).then((ok) => ok && run(updateDepartment(d.id, { name: d.name, fields: d.fields.filter((x) => x !== f) })))}>×</button></span>)}
             {!d.fields.length && <span className="muted">No fields added yet.</span>}
           </div>
           <form className="inline-form" onSubmit={(e) => { e.preventDefault(); const v = field.trim(); if (!v || d.fields.includes(v)) return; run(updateDepartment(d.id, { name: d.name, fields: [...d.fields, v] }), () => setField('')) }}>
@@ -1301,7 +1314,7 @@ function DepartmentCard({ d }) {
               <div key={pr.id} className="unit-group">
                 <h5>{pr.name} <small>{login ? `student login: ${login.username}${login.enabled ? '' : ' (closed)'}` : 'no student login yet'}</small><span className="unit-count">{list.length}</span></h5>
                 <ul className="unit-list">
-                  {list.map((u) => <li key={u.id}><span>{u.title}</span><IconBtn icon="trash" label="Remove unit" tone="red" onClick={() => run(deleteUnit(u.id))} /></li>)}
+                  {list.map((u) => <li key={u.id}><span>{u.title}</span><IconBtn icon="trash" label="Remove unit" tone="red" onClick={() => ask(`Delete “${u.title}”? Evaluations that used it are kept but will no longer show it.`, { label: 'Delete' }).then((ok) => ok && run(deleteUnit(u.id)))} /></li>)}
                   {!list.length && <li className="muted">No {pr.unitLabel?.toLowerCase() || 'unit'}s yet for {pr.name} in this department.</li>}
                 </ul>
               </div>
@@ -1309,41 +1322,46 @@ function DepartmentCard({ d }) {
           })}
           <form className="inline-form" onSubmit={(e) => { e.preventDefault(); run(addUnit(unit, d.name, up), () => setUnit('')) }}>
             <input placeholder="Type a unit of competency or course name" value={unit} onChange={(e) => setUnit(e.target.value)} />
-            <select value={up} onChange={(e) => setUp(e.target.value)} aria-label="For which program">{programs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
-            <button className="btn">+ Add to {programName(up)}</button>
+            <select value={up} onChange={(e) => setUp(e.target.value)} aria-label="For which program"><option value="all">All programs</option>{programs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+            <button className="btn">+ Add to {up === 'all' ? 'all programs' : programName(up)}</button>
           </form>
           </div>
           {msg && <p className="error">{msg}</p>}
           <div className="dept-danger">
             <div><b>Delete this department</b><small>Removes the department and its units. This cannot be undone.</small></div>
-            <button className="btn danger" onClick={() => ask(`Delete the ${d.name} department and its units?`, { label: 'Delete department' }).then((ok) => ok && run(deleteDepartment(d.id)))}>Delete department</button>
+            <button className="btn danger" onClick={() => ask(deptDeleteMsg(d, users, units, access), { label: 'Delete department' }).then((ok) => ok && run(deleteDepartment(d.id), onClose))}>Delete department</button>
           </div>
         </div>
-      )}
-    </section>
+        <div className="modal-foot"><button className="btn" onClick={onClose}>Done</button></div>
+      </div>
+    </div>
   )
 }
 
 function Departments() {
-  const { departments, users, units, addDepartment } = useStore()
+  const { departments, users, units, access, programs, addDepartment, deleteDepartment } = useStore()
   const [name, setName] = useState('')
   const [fields, setFields] = useState('')
+  const [progs, setProgs] = useState(() => programs.map((p) => p.id))
   const [err, setErr] = useState('')
   const [show, setShow] = useState(false)
   const [q, setQ] = useState('')
   const [headF, setHeadF] = useState('')
+  const [manage, setManage] = useState(null)
+  const ask = useConfirm()
+  const managed = manage && departments.find((d) => d.id === manage)
   const submit = (e) => {
     e.preventDefault()
     const list = [...new Set(fields.split(',').map((x) => x.trim()).filter(Boolean))]
-    const r = addDepartment(name, list)
+    const r = addDepartment(name, list, progs)
     setErr(r)
-    if (!r) { setName(''); setFields(''); setShow(false) }
+    if (!r) { setName(''); setFields(''); setProgs(programs.map((p) => p.id)); setShow(false) }
   }
   const headOf = (d) => users.find((u) => u.role === 'head' && u.active && u.dept === d.name)
   const shownDepts = departments.filter((d) =>
     (!headF || (headF === 'with') === !!headOf(d)) &&
     hit(q, d.name, d.fields, units.filter((u) => u.dept === d.name).map((u) => u.title), headOf(d)?.name || '', headOf(d)?.phone || ''))
-  const deptPg = usePaged(shownDepts, 5)
+  const deptPg = usePaged(shownDepts, 10)
   return (
     <>
       <div className="kpis">
@@ -1352,44 +1370,63 @@ function Departments() {
         <Kpi icon="list" label="Units of competency" value={units.length} accent="green" />
         <Kpi icon="shield" label="Departments without a head" value={departments.filter((d) => !users.some((u) => u.role === 'head' && u.active && u.dept === d.name)).length} accent="amber" />
       </div>
-      <details className="guide">
-        <summary>How departments, programs, trainers and student logins fit together</summary>
-        <ol>
-          <li><b>Department</b> (ICT, Business and Finance…): the academic unit. It has one head, its trainers and its fields of profession.</li>
-          <li><b>Program</b> (TVET, Degree, Masters…): a level of study with its own criteria. Programs are shared by all departments.</li>
-          <li><b>Units / courses</b> belong to one department <i>and</i> one program, for example ICT · TVET · “Install and configure computer systems”. Add them under Manage below.</li>
-          <li><b>Trainers</b> belong to one department and can teach several programs (set when you register them under User management).</li>
-          <li><b>Student login</b> = one program + one department. Those students can only evaluate trainers of that department who teach that program (Programs &amp; logins).</li>
-          <li><b>Criteria</b> belong to a program, so every department in a program is evaluated with the same checklist (Templates and Assessment criteria).</li>
-        </ol>
-        <p>Suggested order: departments → programs → units per department and program → head and trainers → student logins → criteria.</p>
-      </details>
-      <Panel title="Register a department" sub="Create a department, then open Manage department to assign its head, fields and units." right={!show && <button className="btn primary" onClick={() => setShow(true)}>+ Register department</button>}>
-        {show ? (
-          <form onSubmit={submit}>
+      {show && (
+        <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && setShow(false)}>
+          <form className="modal" onSubmit={submit}>
+            <div className="modal-head"><h2>Register a department</h2><button type="button" className="x" aria-label="Close" onClick={() => setShow(false)}>×</button></div>
+            <div className="modal-body">
             <div className="grid2">
               <Field label="Department name"><input value={name} onChange={(e) => setName(e.target.value)} required /></Field>
               <Field label="Fields of profession" required={false} hint="Separate with commas. You can add more later."><input placeholder="Accounting, Marketing" value={fields} onChange={(e) => setFields(e.target.value)} /></Field>
             </div>
+            <Field label="Programs offered" required={false} hint="A student login is created for each program you tick.">
+              <ProgramChecks value={progs} onChange={setProgs} />
+            </Field>
             {err && <p className="error">{err}</p>}
-            <div className="form-actions"><button type="button" className="btn" onClick={() => setShow(false)}>Cancel</button><button className="btn primary">Register department</button></div>
+            </div>
+            <div className="modal-foot"><button type="button" className="btn" onClick={() => setShow(false)}>Cancel</button><button className="btn primary">Register department</button></div>
           </form>
-        ) : <p className="muted">Need a new department? Use the “+ Register department” button.</p>}
+        </div>
+      )}
+      <Panel title="Departments" sub={`${shownDepts.length} of ${departments.length} shown`} flush right={<button className="btn primary" onClick={() => { setErr(''); setShow(true) }}>+ Register department</button>}>
+        <div className="toolbar pad">
+          <Search value={q} onChange={setQ} placeholder="Search department, field, unit or head…" />
+          <Pick value={headF} onChange={setHeadF} label="Head" options={[['with', 'Has a head'], ['without', 'No head']]} />
+          <ClearBtn active={q || headF} onClick={() => { setQ(''); setHeadF('') }} />
+        </div>
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>Department</th><th>Head</th><th>Trainers</th><th>Fields</th><th>Units / courses</th><th>Student logins</th><th>Actions</th></tr></thead>
+          <tbody>
+            {deptPg.rows.map((d) => {
+              const head = headOf(d)
+              const nT = users.filter((u) => u.role === 'trainer' && u.dept === d.name).length
+              return (
+                <tr key={d.id} className="clickable" onClick={() => setManage(d.id)}>
+                  <td><div className="person"><span className="dept-ic"><Icon name="building" size={16} /></span><b>{d.name}</b></div></td>
+                  <td>{head ? head.name : <span className="badge rejected">No head</span>}</td>
+                  <td>{nT}</td>
+                  <td>{d.fields.length}</td>
+                  <td>{units.filter((u) => u.dept === d.name).length}</td>
+                  <td>{access.filter((a) => a.dept === d.name).length}</td>
+                  <td className="actions" onClick={(e) => e.stopPropagation()}>
+                    <IconBtn icon="edit" label="Manage department" onClick={() => setManage(d.id)} />
+                    <IconBtn icon="trash" label="Delete department" tone="red" onClick={() => ask(deptDeleteMsg(d, users, units, access), { label: 'Delete department' }).then((ok) => ok && deleteDepartment(d.id))} />
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table></div>
+        {!shownDepts.length && <Empty icon="building" text="No departments match your search." />}
+        <Pager pager={deptPg.pager} sizes={[10, 25, 50]} />
       </Panel>
-      <div className="toolbar">
-        <Search value={q} onChange={setQ} placeholder="Search department, field, unit or head…" />
-        <Pick value={headF} onChange={setHeadF} all="Any head status" options={[['with', 'Has a head'], ['without', 'No head']]} />
-        <ClearBtn active={q || headF} onClick={() => { setQ(''); setHeadF('') }} />
-      </div>
-      {deptPg.rows.map((d) => <DepartmentCard key={d.id} d={d} />)}
-      {!shownDepts.length && <Panel><Empty icon="building" text="No departments match your search." /></Panel>}
-      <Pager pager={deptPg.pager} sizes={[5, 10, 25]} />
+      {managed && <DepartmentManage key={managed.id} d={managed} onClose={() => setManage(null)} />}
     </>
   )
 }
 
 function UserForm({ initial, onSave, onClose }) {
-  const { deptNames, programs } = useStore()
+  const { deptNames } = useStore()
   const editing = !!initial
   const [f, setF] = useState(initial ?? { role: 'trainer', name: '', email: '', phone: '', password: '', dept: '', sex: '', employment: '', programs: [] })
   const [err, setErr] = useState('')
@@ -1436,14 +1473,7 @@ function UserForm({ initial, onSave, onClose }) {
           )}
           {f.role === 'trainer' && (
             <Field label="Programs taught" hint="The trainer appears in student evaluations only for these programs.">
-              <div className="checks">
-                {programs.map((p) => (
-                  <label key={p.id} className="check">
-                    <input type="checkbox" checked={(f.programs || []).includes(p.id)} onChange={(e) => set('programs')(e.target.checked ? [...(f.programs || []), p.id] : (f.programs || []).filter((x) => x !== p.id))} />
-                    {p.name}
-                  </label>
-                ))}
-              </div>
+              <ProgramChecks value={f.programs || []} onChange={set('programs')} />
             </Field>
           )}
           {err && <p className="error">{err}</p>}
@@ -1468,11 +1498,13 @@ function AccessForm({ initial, onSave, onClose }) {
         <div className="modal-head"><h2>{initial ? 'Edit student login' : 'New student login'}</h2><button type="button" className="x" aria-label="Close" onClick={onClose}>×</button></div>
         <div className="modal-body">
           <div className="grid2">
-            <Field label="Program"><Select value={f.program} onChange={set('program')} options={programs.map((p) => [p.id, p.name])} /></Field>
+            <Field label="Program"><Select value={f.program} onChange={set('program')} options={[...(initial ? [] : [['all', 'All programs']]), ...programs.map((p) => [p.id, p.name])]} /></Field>
             <Field label="Department"><Select value={f.dept} onChange={set('dept')} options={deptNames} /></Field>
           </div>
-          <Field label="Username"><input value={f.username} onChange={(e) => set('username')(e.target.value)} required /></Field>
-          <Field label="Password" hint="Shared with all students of this program and department."><input value={f.password} minLength={4} onChange={(e) => set('password')(e.target.value)} required /></Field>
+          {f.program === 'all' ? <p className="subtle-note">One login per program is created with the standard username and password (for example tvet-ict with the password tvet-ict-YEAR).</p> : <>
+            <Field label="Username"><input value={f.username} onChange={(e) => set('username')(e.target.value)} required /></Field>
+            <Field label="Password" hint="Shared with all students of this program and department."><input value={f.password} minLength={4} onChange={(e) => set('password')(e.target.value)} required /></Field>
+          </>}
           {err && <p className="error">{err}</p>}
         </div>
         <div className="modal-foot"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn primary">{initial ? 'Save changes' : 'Create login'}</button></div>
@@ -1484,12 +1516,7 @@ function AccessForm({ initial, onSave, onClose }) {
 function ProgramsPage() {
   const ask = useConfirm()
   const store = useStore()
-  const { programs, access, users, units, criteria, deptNames, addProgram, updateProgram, deleteProgram, addAccess, updateAccess, setAccessOpen, deleteAccess, generateAccess, programName } = store
-  const [name, setName] = useState('')
-  const [label, setLabel] = useState('Course')
-  const [err, setErr] = useState('')
-  const [editId, setEditId] = useState('')
-  const [edit, setEdit] = useState({ name: '', unitLabel: '' })
+  const { programs, access, users, units, criteria, deptNames, addAccess, updateAccess, setAccessOpen, deleteAccess, generateAccess, programName } = store
   const [msg, setMsg] = useState('')
   const [modal, setModal] = useState(null)
   const [view, setView] = useState(null)
@@ -1514,52 +1541,30 @@ Password: ${a.password}`
         <Kpi icon="shield" label="Student logins" value={access.length} accent="green" />
         <Kpi icon="clock" label="Closed logins" value={access.filter((a) => !a.enabled).length} accent="amber" />
       </div>
-      <Panel title="Programs" sub="Degree, Masters, TVET and any other program you offer. Each program has its own criteria and courses.">
+      <Panel title="Programs" sub="The institution offers three programs: TVET, Degree and Masters. Each has its own criteria, courses and student logins. A trainer can teach one, two or all three.">
         {programs.map((p) => (
           <div key={p.id} className="prog-row">
-            {editId === p.id ? (
-              <form className="inline-form wide" onSubmit={(e) => { e.preventDefault(); const r = updateProgram(p.id, edit); setMsg(r); if (!r) setEditId('') }}>
-                <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} required />
-                <input value={edit.unitLabel} onChange={(e) => setEdit({ ...edit, unitLabel: e.target.value })} placeholder="Unit label" required />
-                <button className="btn primary">Save</button><button type="button" className="btn" onClick={() => setEditId('')}>Cancel</button>
-              </form>
-            ) : (
-              <>
-                <div className="prog-main"><b>{p.name}</b>
-                  <small>{users.filter((u) => (u.programs || []).includes(p.id)).length} trainers · {units.filter((u) => u.program === p.id).length} units / courses · {criteria.filter((c) => c.program === p.id).length} criteria</small></div>
-                <IconBtn icon="edit" label="Rename" onClick={() => { setMsg(''); setEditId(p.id); setEdit({ name: p.name, unitLabel: p.unitLabel }) }} />
-                <IconBtn icon="trash" label="Delete program" tone="red" onClick={() => ask(`Delete the ${p.name} program, its criteria and student logins?`, { label: 'Delete' }).then((ok) => ok && setMsg(deleteProgram(p.id)))} />
-              </>
-            )}
+            <div className="prog-main"><b>{p.name}</b>
+              <small>Subjects: {p.unitLabel} · {p.levelLabel} {p.levels.join(', ')} · {users.filter((u) => (u.programs || []).includes(p.id)).length} trainers · {units.filter((u) => u.program === p.id).length} {p.unitLabel.toLowerCase()}s · {criteria.filter((c) => c.program === p.id).length} criteria</small></div>
           </div>
         ))}
-        {msg && <p className="error">{msg}</p>}
-        <h4 className="sub-h">Add a program</h4>
-        <form onSubmit={(e) => { e.preventDefault(); const r = addProgram({ name, unitLabel: label }); setErr(r); if (!r) setName('') }}>
-          <div className="grid2">
-            <Field label="Program name"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Diploma" required /></Field>
-            <Field label="What are its subjects called?"><input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Course" required /></Field>
-          </div>
-          <p className="hint">Prepare its assessment criteria afterwards on the Assessment criteria page by selecting this program.</p>
-          {err && <p className="error">{err}</p>}
-          <button className="btn primary">Add program</button>
-        </form>
+        {msg && <p className="notice ok">{msg}</p>}
       </Panel>
-      <Panel title="Student logins" sub="One shared login per program and department. A student can only evaluate trainers of the program and department their login belongs to." flush right={
+      <Panel title="Student logins" flush right={
         <div className="row-actions">
-          {missing > 0 && <button className="btn" onClick={() => setMsg(`${generateAccess()} login(s) generated.`)}>Generate missing ({missing})</button>}
+          {missing > 0 && <button className="btn" onClick={() => setMsg(`${generateAccess()} login(s) generated.`)}><Icon name="key" size={16} /> Generate missing ({missing})</button>}
           <button className="btn primary" onClick={() => setModal('new')}>+ New login</button>
         </div>
       }>
         <div className="toolbar pad">
           <Search value={q} onChange={setQ} placeholder="Search username, program or department…" />
-          <Pick value={pg} onChange={setPg} all="All programs" options={programs.map((p) => [p.id, p.name])} />
-          <Pick value={dp} onChange={setDp} all="All departments" options={deptNames} />
-          <Pick value={st} onChange={setSt} all="Any status" options={[['open', 'Open'], ['closed', 'Closed']]} />
+          <Pick value={pg} onChange={setPg} label="Program" options={programs.map((p) => [p.id, p.name])} />
+          <Pick value={dp} onChange={setDp} label="Department" options={deptNames} />
+          <Pick value={st} onChange={setSt} label="Status" options={[['open', 'Open'], ['closed', 'Closed']]} />
           <ClearBtn active={q || pg || dp || st} onClick={() => { setQ(''); setPg(''); setDp(''); setSt('') }} />
           <span className="spacer" />
-          {rows.length > 0 && <CopyButton label={`Copy all ${rows.length} logins`} text={rows.map(loginText).join('\n\n')} className="btn" />}
-          <button className="link" onClick={() => setShow(!show)}>{show ? 'Hide passwords' : 'Show passwords'}</button>
+          <IconBtn icon={show ? 'eyeOff' : 'eye'} label={show ? 'Hide passwords' : 'Show passwords'} tone="tb" onClick={() => setShow(!show)} />
+          {rows.length > 0 && <CopyButton icon label={`Copy all ${rows.length} logins`} text={rows.map(loginText).join('\n\n')} />}
         </div>
         <div className="table-wrap"><table className="table">
           <thead><tr><th>Program</th><th>Department</th><th>Username</th><th>Password</th><th>Status</th><th>Actions</th></tr></thead>
@@ -1666,36 +1671,51 @@ function TemplatesPage() {
   const [nFrom, setNFrom] = useState('')
   const [nErr, setNErr] = useState('')
   const [rename, setRename] = useState(null)
+  const [showNew, setNew] = useState(false)
   const tpl = templates.find((t) => t.id === id) ?? templates[0]
   const items = tpl ? tpl[type] : []
   const typeLabel = CRITERIA_TYPES.find(([k]) => k === type)[1]
   return (
     <>
-      <Panel title="Templates" sub="Reusable checklists. A template is not tied to any program; on the Assessment criteria page you pick a program and load a template into it.">
-        <div className="tabs-row">
-          {templates.map((t) => <button key={t.id} className={'ptab' + (tpl && t.id === tpl.id ? ' on' : '')} onClick={() => { setId(t.id); setErr(''); setRename(null) }}>{t.name}</button>)}
+      <div className="tpl-layout">
+      <aside className="tpl-list panel">
+        <div className="tpl-list-head"><b>Templates</b><button className="btn primary sm" onClick={() => { setNErr(''); setNew(true) }}><Icon name="plus" size={15} /> New</button></div>
+        {templates.map((t) => {
+          const n = t.student.length + t.self.length + t.dept.length
+          return (
+            <button key={t.id} className={'tpl-item' + (tpl && t.id === tpl.id ? ' on' : '')} onClick={() => { setId(t.id); setErr(''); setRename(null) }}>
+              <span className="tpl-ic"><Icon name="file" size={16} /></span>
+              <span className="tpl-t"><b>{t.name}</b><small>{n} statement{n === 1 ? '' : 's'}</small></span>
+            </button>
+          )
+        })}
+        {!templates.length && <p className="muted pad">No templates yet.</p>}
+      </aside>
+      <div className="tpl-main">
+      {showNew && (
+        <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && setNew(false)}>
+          <form className="modal" onSubmit={(e) => { e.preventDefault(); const r = addTemplate({ name: nName, from: nFrom }); setNErr(r); if (!r) { setNName(''); setNFrom(''); setNew(false) } }}>
+            <div className="modal-head"><h2>New template</h2><button type="button" className="x" aria-label="Close" onClick={() => setNew(false)}>×</button></div>
+            <div className="modal-body">
+              <Field label="Template name"><input value={nName} onChange={(e) => setNName(e.target.value)} placeholder="e.g. Diploma checklist" required /></Field>
+              <Field label="Start from" required={false}>
+                <select value={nFrom} onChange={(e) => setNFrom(e.target.value)}>
+                  <option value="">Empty</option>
+                  {programs.map((p) => <option key={p.id} value={p.id}>Copy of {p.name} criteria</option>)}
+                </select>
+              </Field>
+              {nErr && <p className="error">{nErr}</p>}
+            </div>
+            <div className="modal-foot"><button type="button" className="btn" onClick={() => setNew(false)}>Cancel</button><button className="btn primary">Create template</button></div>
+          </form>
         </div>
-        <h4 className="sub-h">New template</h4>
-        <form onSubmit={(e) => { e.preventDefault(); const r = addTemplate({ name: nName, from: nFrom }); setNErr(r); if (!r) { setNName(''); setNFrom('') } }}>
-          <div className="grid2">
-            <Field label="Template name"><input value={nName} onChange={(e) => setNName(e.target.value)} placeholder="e.g. Diploma checklist" required /></Field>
-            <Field label="Start from" required={false}>
-              <select value={nFrom} onChange={(e) => setNFrom(e.target.value)}>
-                <option value="">Empty – write it from scratch</option>
-                {programs.map((p) => <option key={p.id} value={p.id}>Copy of the {p.name} program’s criteria</option>)}
-              </select>
-            </Field>
-          </div>
-          {nErr && <p className="error">{nErr}</p>}
-          <button className="btn primary">Create template</button>
-        </form>
-      </Panel>
+      )}
       {tpl && (
-        <Panel title={tpl.name} sub="Edit the statements. Programs that already loaded this template keep their own copy." right={
-          <>
-            <button className="btn" onClick={() => setRename(rename === null ? tpl.name : null)}>Rename</button>{' '}
-            <button className="btn red" onClick={() => ask(`Delete the template “${tpl.name}”? Programs keep any criteria they already loaded.`, { label: 'Delete template' }).then((ok) => ok && (deleteTemplate(tpl.id), setId('')))}>Delete template</button>
-          </>
+        <Panel title={tpl.name} right={
+          <div className="row-actions">
+            <IconBtn icon="edit" label="Rename template" tone="tb" onClick={() => setRename(rename === null ? tpl.name : null)} />
+            <IconBtn icon="trash" label="Delete template" tone="tb red" onClick={() => ask(`Delete the template “${tpl.name}”? Programs keep any criteria they already loaded.`, { label: 'Delete template' }).then((ok) => ok && (deleteTemplate(tpl.id), setId('')))} />
+          </div>
         }>
           {rename !== null && (
             <form className="inline-form" onSubmit={(e) => { e.preventDefault(); const r = renameTemplate(tpl.id, rename); setErr(r); if (!r) setRename(null) }}>
@@ -1706,7 +1726,7 @@ function TemplatesPage() {
           <div className="tabs">
             {CRITERIA_TYPES.map(([k, l]) => <button key={k} className={type === k ? 'on' : ''} onClick={() => { setType(k); setErr('') }}>{l}<em>{tpl[k].length}</em></button>)}
           </div>
-          <Search value={q} onChange={setQ} placeholder={`Search ${typeLabel.toLowerCase()} statements…`} />
+          <div className="toolbar"><Search value={q} onChange={setQ} placeholder={`Search ${typeLabel.toLowerCase()} statements…`} /></div>
           <div className="crit-list">
             {items.map((it, i) => (hit(q, it[0], it[1]) ? <TemplateItem key={tpl.id + type + i + it[1]} tpl={tpl} type={type} item={it} i={i} /> : null))}
             {!items.length && <Empty icon="list" text="No statements yet. Add the first one below." />}
@@ -1719,7 +1739,9 @@ function TemplatesPage() {
           {err && <p className="error">{err}</p>}
         </Panel>
       )}
-      {!tpl && <Panel><Empty icon="list" text="No templates yet. Create one above." /></Panel>}
+      {!tpl && <Panel><Empty icon="list" text="No templates yet. Click “New” to create one." /></Panel>}
+      </div>
+      </div>
     </>
   )
 }
@@ -1736,7 +1758,7 @@ function CriteriaPage() {
   const [tpl, setTpl] = useState('')
   const [scope, setScope] = useState('this')
   const prog = programs.find((p) => p.id === pid) ?? programs[0]
-  if (!prog) return <Panel><Empty icon="list" text="Add a program first (Programs & logins)." /></Panel>
+  if (!prog) return <Panel><Empty icon="list" text="The programs could not be loaded. Check that the backend is running and seeded." /></Panel>
   const list = criteriaOf(prog.id, type)
   const visible = list.filter((c) => hit(q, c.text, c.group))
   const groups = [...new Set(list.map((c) => c.group).filter(Boolean))]
@@ -1765,7 +1787,7 @@ function CriteriaPage() {
                 <optgroup label="Templates (see the Templates page)">{templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>
                 <optgroup label="Copy another program’s criteria">{programs.filter((p) => p.id !== prog.id).map((p) => <option key={p.id} value={'copy:' + p.id}>{p.name}</option>)}</optgroup>
               </select>
-              <button className="btn" disabled={!tpl} onClick={() => setMsg(tpl.startsWith('copy:') ? copyCriteria(tpl.slice(5), prog.id, scopeType) : applyTemplate(tpl, prog.id, scopeType))}>Load into {prog.name}</button>
+              <button className="btn" disabled={!tpl} onClick={() => setMsg(tpl.startsWith('copy:') ? copyCriteria(tpl.slice(5), prog.id, scopeType) : applyTemplate(tpl, prog.id, scopeType))}><Icon name="upload" size={16} /> Load into {prog.name}</button>
             </div>
           </div>
           <div>
@@ -1778,7 +1800,7 @@ function CriteriaPage() {
           <Search value={q} onChange={setQ} placeholder={`Search ${typeLabel.toLowerCase()} criteria…`} />
           <span className="spacer" />
           <span className="muted">{visible.length} of {list.length} shown</span>
-          {list.length > 0 && <button className="btn danger" onClick={() => ask(`Remove all ${list.length} ${typeLabel.toLowerCase()} criteria from ${prog.name}?`, { label: 'Clear list' }).then((ok) => ok && clearCriteria(prog.id, type))}>Clear list</button>}
+          {list.length > 0 && <IconBtn icon="trash" label="Clear list" tone="tb red" onClick={() => ask(`Remove all ${list.length} ${typeLabel.toLowerCase()} criteria from ${prog.name}?`, { label: 'Clear list' }).then((ok) => ok && clearCriteria(prog.id, type))} />}
         </div>
         {!list.length && <Empty icon="list" text="No criteria yet. Load a template, copy from another program, or add your own below." />}
         {groupItems(visible).map(({ g, items }) => (
@@ -1804,14 +1826,21 @@ function CriteriaPage() {
   )
 }
 
-function DetailsDialog({ title, rows, secret, copy, onClose }) {
+function DetailsDialog({ title, rows, secret, copy, onClose, head }) {
   const [show, setShow] = useState(false)
   return (
     <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-label={title}>
         <div className="modal-head"><h2>{title}</h2><button type="button" className="x" aria-label="Close" onClick={onClose}>×</button></div>
         <div className="modal-body">
-          <dl className="details">
+          {head && (
+            <div className="dd-head">
+              <Avatar name={head.name} size={52} />
+              <div><h3>{head.name}</h3>{head.sub && <p>{head.sub}</p>}</div>
+              {head.badge}
+            </div>
+          )}
+          <dl className="details tiles">
             {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || '—'}</dd></div>)}
             {secret && (
               <div>
@@ -1878,28 +1907,26 @@ function UserManagement() {
         <Kpi icon="shield" label="Department heads" value={count('head')} accent="green" />
         <Kpi icon="clock" label="Deactivated" value={users.filter((u) => !u.active).length} accent="amber" />
       </div>
-      <div className="notice"><Icon name="shield" size={18} /> Only administrators can register staff. Students use shared logins per program and department (see Programs & logins) and submit feedback anonymously.</div>
       <Panel title="Users" sub={`${list.length} of ${users.length} shown`} flush right={
         <button className="btn primary" onClick={() => { setMsg(''); setModal('new') }}>+ Register user</button>
       }>
         <div className="toolbar pad">
           <Search value={q} onChange={setQ} placeholder="Search name, phone, email, department…" />
-          <Pick value={role} onChange={setRole} all="All roles" options={STAFF_ROLES} />
-          <Pick value={dp} onChange={setDp} all="All departments" options={deptNames} />
-          <Pick value={st} onChange={setSt} all="Any status" options={[['active', 'Active'], ['inactive', 'Inactive']]} />
+          <Pick value={role} onChange={setRole} label="Role" options={STAFF_ROLES} />
+          <Pick value={dp} onChange={setDp} label="Department" options={deptNames} />
+          <Pick value={st} onChange={setSt} label="Status" options={[['active', 'Active'], ['inactive', 'Inactive']]} />
           <ClearBtn active={q || role || dp || st} onClick={() => { setQ(''); setRole(''); setDp(''); setSt('') }} />
         </div>
         {msg && <p className="error pad">{msg}</p>}
         <div className="table-wrap"><table className="table">
-          <thead><tr><th>User</th><th>Phone</th><th>Role</th><th>Department</th><th>Programs</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>User</th><th>Role</th><th>Department</th><th>Programs</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>
             {userPg.rows.map((u) => (
               <tr key={u.id} className={u.active ? '' : 'dim'}>
-                <td><div className="person"><Avatar name={u.name} /><span><b>{u.name}</b><small>{u.email}</small></span></div></td>
-                <td>{u.phone || '—'}</td>
+                <td><div className="person"><Avatar name={u.name} size={30} /><b>{u.name}</b></div></td>
                 <td><span className={'role-tag ' + u.role}>{ROLE_LABEL[u.role]}</span></td>
-                <td>{u.dept || 'All'}</td>
-                <td>{u.role === 'trainer' ? (u.programs || []).map((id) => programName(id)).join(', ') || '—' : '—'}</td>
+                <td>{u.dept || <span className="muted">All</span>}</td>
+                <td>{u.role === 'trainer' ? (u.programs || []).map((id) => programName(id)).join(', ') || '—' : <span className="muted">All</span>}</td>
                 <td>
                   <label className={'switch' + (u.id === me.id ? ' locked' : '')} title={u.id === me.id ? 'You cannot deactivate your own account' : u.active ? 'Click to deactivate' : 'Click to activate'}>
                     <input type="checkbox" role="switch" checked={u.active} disabled={u.id === me.id} aria-label={`${u.name} active`} onChange={() => act(setActive(u.id, !u.active))} />
@@ -1909,7 +1936,7 @@ function UserManagement() {
                 <td className="actions">
                   <EyeBtn onClick={() => setView(u)} />
                   <IconBtn icon="edit" label="Edit" onClick={() => { setMsg(''); setModal(u) }} />
-                  {u.id !== me.id && <IconBtn icon="trash" label="Delete user" tone="red" onClick={() => ask(`Delete ${u.name}? This cannot be undone.`, { label: 'Delete' }).then((ok) => ok && act(deleteUser(u.id)))} />}
+                  {u.id !== me.id && <IconBtn icon="trash" label="Delete user" tone="red" onClick={() => ask(u.role === 'trainer' ? `Delete ${u.name}? All of this trainer's evaluations (student, department and self) are deleted too. This cannot be undone.` : `Delete ${u.name}? This cannot be undone.`, { label: 'Delete' }).then((ok) => ok && act(deleteUser(u.id)))} />}
                 </td>
               </tr>
             ))}
@@ -1933,13 +1960,14 @@ function UserManagement() {
       {created && <CredentialsDialog info={created} onClose={() => setCreated(null)} />}
       {view && (
         <DetailsDialog
-          title={view.name} onClose={() => setView(null)}
+          title="User details" onClose={() => setView(null)}
+          head={{ name: view.name, sub: view.email, badge: <span className={'role-tag ' + view.role}>{ROLE_LABEL[view.role]}</span> }}
           copy={`Sign in: ${window.location.origin}/login
 Email: ${view.email}
 Password: ${view.password}`}
           rows={[
-            ['Role', ROLE_LABEL[view.role]], ['Email', view.email], ['Phone', view.phone], ['Department', view.dept || 'All departments'],
-            ...(view.role === 'trainer' ? [['Programs', (view.programs || []).map((id) => programName(id)).join(', ')], ['Employment', empLabel(view.employment)], ['Sex', view.sex]] : []),
+            ['Phone', view.phone], ['Department', view.dept || 'All departments'],
+            ...(view.role === 'trainer' ? [['Programs', (view.programs || []).map((id) => programName(id)).join(', ')], ['Employment', empLabel(view.employment)], ['Sex', view.sex]] : [['Programs', 'All programs']]),
             ['Registered', view.createdAt], ['Status', view.active ? 'Active' : 'Inactive'],
           ]}
           secret={['Password', view.password]} />
@@ -2029,9 +2057,10 @@ function ProfileMenu() {
   const savePw = (e) => {
     e.preventDefault()
     if (pw.next !== pw.again) return setMsg({ err: 'The new passwords do not match.', ok: '' })
-    const err = changePassword(pw.cur, pw.next)
-    if (err) return setMsg({ err, ok: '' })
-    setPw({ cur: '', next: '', again: '' }); setMsg({ err: '', ok: 'Password changed.' })
+    changePassword(pw.cur, pw.next).then((err) => {
+      if (err) return setMsg({ err, ok: '' })
+      setPw({ cur: '', next: '', again: '' }); setMsg({ err: '', ok: 'Password changed.' })
+    })
   }
   return (
     <div className="profile-menu">
@@ -2079,8 +2108,8 @@ function ProfileMenu() {
 }
 
 const NAV = {
-  admin: [['dash', 'Dashboard', 'dashboard', 'Institution-wide trainer performance'], ['top', 'Top 10 trainers', 'star', 'Best overall results: students, department and self'], ['trainers', 'Trainers', 'users', 'Every trainer with average scores and full evaluations'], ['depts', 'Departments', 'building', 'Register departments, fields of profession and units of competency'], ['programs', 'Programs & logins', 'shield', 'Degree, Masters, TVET and the student login for each department'], ['templates', 'Templates', 'list', 'Reusable checklists to load into any program'], ['criteria', 'Assessment criteria', 'check', 'Pick a program and prepare its checklists'], ['users', 'User management', 'users', 'Register and manage trainers, department heads and administrators'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
-  head: [['approve', 'Approvals', 'check', 'Review trainer self-evaluations'], ['deptEval', 'Evaluate trainers', 'edit', 'Give your department’s evaluation of each trainer'], ['dash', 'Department dashboard', 'dashboard', 'Performance of your department’s trainers'], ['top', 'Top 10 trainers', 'star', 'Best overall results in your department'], ['trainers', 'Trainers', 'users', 'Your trainers with average scores and full evaluations'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
+  admin: [['dash', 'Dashboard', 'dashboard', 'Institution-wide trainer performance'], ['trainers', 'Trainers', 'users', 'Every trainer ranked by overall result, with full evaluations'], ['depts', 'Departments', 'building', 'Register departments, fields of profession and units of competency'], ['programs', 'Programs & logins', 'shield', 'TVET, Degree, Masters and the student login for each department'], ['templates', 'Templates', 'list', 'Reusable checklists to load into any program'], ['criteria', 'Assessment criteria', 'check', 'Pick a program and prepare its checklists'], ['users', 'User management', 'users', 'Register and manage trainers, department heads and administrators'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
+  head: [['approve', 'Approvals', 'check', 'Review trainer self-evaluations'], ['deptEval', 'Evaluate trainers', 'edit', 'Give your department’s evaluation of each trainer'], ['dash', 'Department dashboard', 'dashboard', 'Performance of your department’s trainers'], ['trainers', 'Trainers', 'users', 'Your trainers ranked by overall result, with full evaluations'], ['letters', 'Result letters', 'list', 'Letters that notify each trainer of their result — download as PDF']],
   student: [['eval', 'Evaluate a trainer', 'edit', 'Share anonymous feedback on your trainer']],
   trainer: [['self', 'Self evaluation', 'edit', 'Assess your own training delivery'], ['mine', 'My submissions', 'list', 'Track approval status'], ['letters', 'My result letter', 'list', 'View and download the letter with your evaluation result'], ['results', 'My results', 'chart', 'What trainees say about your training']],
 }
@@ -2091,7 +2120,6 @@ function Shell({ page, go }) {
   const cur = nav.find((n) => n[0] === page)
   const views = {
     dash: <Dashboard dept={user.role === 'head' ? user.dept : ''} />,
-    top: <TopTen dept={user.role === 'head' ? user.dept : ''} />,
     depts: <Departments />, programs: <ProgramsPage />, criteria: <CriteriaPage />, users: <UserManagement />, deptEval: <DeptEvalPage />, eval: <StudentForm />, approve: <Approvals />, self: <SelfEvalForm />,
     mine: <MySelfEvals />, results: <MyResults />, trainers: <TrainersPage />, templates: <TemplatesPage />, letters: <LettersPage own={user.role === 'trainer'} />,
   }
@@ -2111,7 +2139,7 @@ function Shell({ page, go }) {
             <ProfileMenu />
           </div>
         </header>
-        <main key={page}><PageBanner page={page} />{user.role === 'head' && !user.dept ? <Panel><Empty icon="building" text="Your account is not assigned to a department yet. Ask the administrator to assign you under Departments." /></Panel> : views[page]}</main>
+        <main key={page}>{user.role === 'head' && !user.dept ? <Panel><Empty icon="building" text="Your account is not assigned to a department yet. Ask the administrator to assign you under Departments." /></Panel> : views[page]}</main>
         <PoweredBy className="powered-app" />
       </div>
     </div>
@@ -2120,7 +2148,7 @@ function Shell({ page, go }) {
 
 // Each portal page has its own URL, e.g. /login, /dashboard, /users.
 const PATHS = {
-  dash: '/dashboard', top: '/top-10', depts: '/departments', programs: '/programs', criteria: '/criteria', templates: '/templates', users: '/users',
+  dash: '/dashboard', depts: '/departments', programs: '/programs', criteria: '/criteria', templates: '/templates', users: '/users',
   approve: '/approvals', letters: '/result-letters', trainers: '/trainers', deptEval: '/evaluate-trainers', self: '/self-evaluation', mine: '/my-submissions',
   results: '/my-results', eval: '/evaluate-trainer',
 }
