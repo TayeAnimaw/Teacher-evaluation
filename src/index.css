@@ -1267,3 +1267,9 @@ header { padding-left: 20px; padding-right: 20px; }
 .seg { display: inline-flex; padding: 3px; border: 1px solid #dfe5ee; border-radius: 10px; background: #f8fafc; }
 .seg button { border: 0; background: none; padding: 6px 14px; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 600; color: #64748b; cursor: pointer; }
 .seg button.on { background: #fff; color: var(--brand-d); box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+
+/* Instructor's result letter: what is still missing before it appears */
+.letter-wait { margin: 0 20px 16px; padding: 14px 16px; border: 1px solid #e5e7eb; border-radius: 10px; background: #f9fafb; }
+.letter-wait p { margin: 0 0 8px; }
+.letter-wait ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; color: #6b7280; }
+.letter-wait li.done { color: #15803d; }

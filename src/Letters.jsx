@@ -10,12 +10,17 @@ const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0)
 // The overall score re-weights over the sources that exist: students 50, department 30, self 20.
 function letterScores(id, { studentEvals, deptEvals, selfEvals }, year, semester) {
   const ok = (e) => e.trainerId === id && (!year || e.year === year) && (!semester || e.semester === semester)
-  const s = mean(studentEvals.filter(ok).map((e) => avg(e.ratings)))
-  const d = mean(deptEvals.filter(ok).map((e) => avg(e.ratings)))
-  const f = mean((selfEvals || []).filter((e) => ok(e) && e.status === 'approved').map((e) => avg(e.ratings)))
+  const st = studentEvals.filter((e) => ok(e) && (!e.status || e.status === 'approved'))
+  const de = deptEvals.filter(ok)
+  const se = (selfEvals || []).filter((e) => ok(e) && e.status === 'approved')
+  const s = mean(st.map((e) => avg(e.ratings)))
+  const d = mean(de.map((e) => avg(e.ratings)))
+  const f = mean(se.map((e) => avg(e.ratings)))
   const parts = [[s, 50], [d, 30], [f, 20]].filter(([v]) => v)
   const w = parts.reduce((x, [, k]) => x + k, 0)
-  return { student: s, dept: d, self: f, total: w ? parts.reduce((x, [v, k]) => x + v * k, 0) / w : 0 }
+  // ready: students, the department and an approved self-evaluation are all in (instructors see their letter only then).
+  const has = { student: st.length > 0, dept: de.length > 0, self: se.length > 0 }
+  return { student: s, dept: d, self: f, total: w ? parts.reduce((x, [v, k]) => x + v * k, 0) / w : 0, has, ready: has.student && has.dept && has.self }
 }
 
 // Round ink stamp of the campus dean's office with rough-ink texture (sample seal, not an official one).
@@ -138,7 +143,10 @@ export default function LettersPage({ own = false }) {
   const [date] = useState(() => new Date().toLocaleDateString("en-GB"))
   const list = trainers.filter((t) => t.active && (own ? t.id === user.id : (!dept || t.dept === dept)) && (!dsel || t.dept === dsel) &&
     `${t.name} ${t.phone || ''} ${t.dept}`.toLowerCase().includes(q.trim().toLowerCase()))
-  const rows = list.map((t) => ({ t, s: letterScores(t.id, store, year, semester) }))
+  const all = list.map((t) => ({ t, s: letterScores(t.id, store, year, semester) }))
+  // An instructor sees their own letter only once all three evaluations are filled in or approved.
+  const rows = own ? all.filter((r) => r.s.ready) : all
+  const waiting = own && all[0] && !all[0].s.ready ? all[0].s.has : null
   const [preview, setPreview] = useState(false)
   const lp = usePaged(rows, 10)
   const shown = pick === 'all' ? rows : rows.filter((r) => r.t.id === pick)
@@ -165,9 +173,19 @@ export default function LettersPage({ own = false }) {
                 </td>
               </tr>
             ))}
-            {!rows.length && <tr><td colSpan="7">No instructors match.</td></tr>}
+            {!rows.length && <tr><td colSpan="7">{own ? 'Your result letter is not ready yet.' : 'No instructors match.'}</td></tr>}
           </tbody>
         </table></div>
+        {waiting && (
+          <div className="letter-wait">
+            <p>Your result letter{year || semester ? ' for this period' : ''} appears here once all three evaluations are complete:</p>
+            <ul>
+              {[['student', 'Student evaluations'], ['dept', 'Department evaluation'], ['self', 'Your self-evaluation, approved by the department head']].map(([k, label]) => (
+                <li key={k} className={waiting[k] ? 'done' : ''}>{waiting[k] ? '✓' : '○'} {label}{waiting[k] ? '' : ' — waiting'}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <Pager pager={lp.pager} />
         <p className="hint no-print">To save a PDF, choose “Save as PDF” in the print dialog.</p>
       </div>
