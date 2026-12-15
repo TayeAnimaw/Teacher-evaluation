@@ -79,17 +79,17 @@ export const SELF_QUESTIONS = [
 
 // Student/trainee evaluation of a trainer (1-5 scale)
 export const STUDENT_QUESTIONS = [
-  { id: 'q1', text: 'The trainer comes to class prepared and organised.' },
-  { id: 'q2', text: 'The trainer explains the learning outcomes of each unit clearly.' },
-  { id: 'q3', text: 'The trainer explains concepts in a way that is easy to understand.' },
-  { id: 'q4', text: 'The trainer gives enough practical, hands-on workshop time.' },
-  { id: 'q5', text: 'The trainer starts and ends classes on time.' },
-  { id: 'q6', text: 'The trainer is regular and attends all scheduled sessions.' },
-  { id: 'q7', text: 'The trainer uses assessments that match what was taught.' },
-  { id: 'q8', text: 'The trainer returns results and feedback on time.' },
-  { id: 'q9', text: 'The trainer treats all trainees respectfully and fairly.' },
-  { id: 'q10', text: 'The trainer is available and willing to help trainees outside class.' },
-  { id: 'q11', text: 'Overall, I am satisfied with this trainer.' },
+  { id: 'q1', text: 'The instructor comes to class prepared and organised.' },
+  { id: 'q2', text: 'The instructor explains the learning outcomes of each unit clearly.' },
+  { id: 'q3', text: 'The instructor explains concepts in a way that is easy to understand.' },
+  { id: 'q4', text: 'The instructor gives enough practical, hands-on workshop time.' },
+  { id: 'q5', text: 'The instructor starts and ends classes on time.' },
+  { id: 'q6', text: 'The instructor is regular and attends all scheduled sessions.' },
+  { id: 'q7', text: 'The instructor uses assessments that match what was taught.' },
+  { id: 'q8', text: 'The instructor returns results and feedback on time.' },
+  { id: 'q9', text: 'The instructor treats all trainees respectfully and fairly.' },
+  { id: 'q10', text: 'The instructor is available and willing to help trainees outside class.' },
+  { id: 'q11', text: 'Overall, I am satisfied with this instructor.' },
 ]
 
 // Department head's evaluation of a trainer (1-5 scale)
@@ -103,7 +103,7 @@ export const DEPT_QUESTIONS = [
   { id: 'd7', text: 'Cooperates with colleagues and takes part in department activities.' },
   { id: 'd8', text: 'Follows institutional rules and professional ethics.' },
   { id: 'd9', text: 'Shows commitment to professional development and improvement.' },
-  { id: 'd10', text: 'Overall performance of the trainer as seen by the department.' },
+  { id: 'd10', text: 'Overall performance of the instructor as seen by the department.' },
 ]
 
 // How the three sources combine into the overall total (must add up to 100).
@@ -124,7 +124,7 @@ export const DEMO_USERS = [
 export const ROLE_LABEL = {
   admin: 'Administrator',
   head: 'Department Head',
-  trainer: 'Trainer',
+  trainer: 'Instructor',
   student: 'Student',
 }
 
@@ -251,7 +251,7 @@ export const TEMPLATES = [
 
 export const CRITERIA_TYPES = [
   ['student', 'Student evaluation'],
-  ['self', 'Trainer self-assessment'],
+  ['self', 'Instructor self-assessment'],
   ['dept', 'Department evaluation'],
 ]
 

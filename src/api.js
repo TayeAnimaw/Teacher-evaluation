@@ -7,6 +7,11 @@ const TOKEN_KEY = 'teacherevaluation.token'
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
 export const setToken = (t) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY))
 
+// The server says "trainer"; the interface says "instructor".
+const uiWords = (m) => m
+  .replace(/\b([Aa]) trainer\b/g, (_, a) => (a === 'A' ? 'An' : 'an') + ' instructor')
+  .replace(/\b([Tt])rainer(s?)\b/g, (_, t, s) => (t === 'T' ? 'I' : 'i') + 'nstructor' + s)
+
 export class ApiError extends Error {
   constructor(message, status) {
     super(message)
@@ -34,7 +39,7 @@ export async function request(method, path, body) {
   if (!res.ok) {
     // Laravel validation errors: show the first field message.
     const first = data.errors && Object.values(data.errors)[0]?.[0]
-    throw new ApiError(first || data.message || `Request failed (${res.status}).`, res.status)
+    throw new ApiError(uiWords(first || data.message || `Request failed (${res.status}).`), res.status)
   }
   return data
 }

@@ -147,14 +147,14 @@ export default function LettersPage({ own = false }) {
     <>
       <div className="panel">
         <div className="toolbar pad no-print">
-          {!own && <input type="search" className="plain-search" placeholder="Search trainer…" aria-label="Search trainer" value={q} onChange={(e) => setQ(e.target.value)} />}
+          {!own && <input type="search" className="plain-search" placeholder="Search instructor…" aria-label="Search instructor" value={q} onChange={(e) => setQ(e.target.value)} />}
           {!own && !dept && <label className={"pick" + (dsel ? " set" : "")}><span>Department</span><select value={dsel} onChange={(e) => setDsel(e.target.value)} aria-label="Department"><option value="">All</option>{store.deptNames.map((d) => <option key={d}>{d}</option>)}</select></label>}
           <label className={"pick" + (year ? " set" : "")}><span>Year</span><select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year"><option value="">All</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</select></label>
           <label className={"pick" + (semester ? " set" : "")}><span>Semester</span><select value={semester} onChange={(e) => setSemester(e.target.value)} aria-label="Semester"><option value="">All</option>{SEMESTERS.map((s) => <option key={s}>{s}</option>)}</select></label>
           <span className="spacer" /><button type="button" className="ib tb good" data-tip={own ? 'Download my letter (PDF)' : 'Download all letters (PDF)'} aria-label={own ? 'Download my letter (PDF)' : 'Download all letters (PDF)'} disabled={!rows.length} onClick={() => { setPick('all'); setPreview(false); setTimeout(() => printAs(own && rows[0] ? `${rows[0].t.name} - Result letter` : 'Result letters'), 50) }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" /></svg></button>
         </div>
         <div className="table-wrap"><table className="table">
-          <thead><tr><th>Trainer</th><th>Department</th><th>Student</th><th>Department</th><th>Self</th><th>Letter score</th><th>{own ? 'Result letter' : 'Letter'}</th></tr></thead>
+          <thead><tr><th>Instructor</th><th>Department</th><th>Student</th><th>Department</th><th>Self</th><th>Letter score</th><th>{own ? 'Result letter' : 'Letter'}</th></tr></thead>
           <tbody>
             {lp.rows.map(({ t, s }) => (
               <tr key={t.id}>
@@ -165,7 +165,7 @@ export default function LettersPage({ own = false }) {
                 </td>
               </tr>
             ))}
-            {!rows.length && <tr><td colSpan="7">No trainers match.</td></tr>}
+            {!rows.length && <tr><td colSpan="7">No instructors match.</td></tr>}
           </tbody>
         </table></div>
         <Pager pager={lp.pager} />

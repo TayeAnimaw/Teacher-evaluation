@@ -35,16 +35,16 @@ function Slideshow({ i }) {
 }
 
 const ROLES = [
-  ['trainer', 'Trainers', 'Complete your self-assessment, follow its approval and download your result letter.'],
-  ['head', 'Department heads', 'Approve self-evaluations, evaluate your trainers and send each one their result letter.'],
-  ['student', 'Students', 'Evaluate your trainers anonymously with the shared login for your program and department.'],
+  ['trainer', 'Instructors', 'Complete your self-assessment, follow its approval and download your result letter.'],
+  ['head', 'Department heads', 'Approve self-evaluations, evaluate your instructors and send each one their result letter.'],
+  ['student', 'Students', 'Evaluate your instructors anonymously with the shared login for your program and department.'],
   ['admin', 'Administrators', 'Register staff, prepare assessment criteria for each program and watch every result.'],
 ]
 const STEPS = [
   ['Prepare', 'The administrator sets up departments, programs and the assessment criteria for each.'],
-  ['Evaluate', 'Students, the department head and the trainer each complete their checklist (scale 1 to 5).'],
+  ['Evaluate', 'Students, the department head and the instructor each complete their checklist (scale 1 to 5).'],
   ['Review', 'Department heads approve or reject each submission so only reviewed feedback counts.'],
-  ['Report', 'Scores combine into one result, with rankings, dashboards and a letter for every trainer.'],
+  ['Report', 'Scores combine into one result, with rankings, dashboards and a letter for every instructor.'],
 ]
 
 export default function Home({ onLogin }) {
@@ -56,7 +56,7 @@ export default function Home({ onLogin }) {
   }, [slide])
   const cur = SLIDES[slide]
   const stats = [
-    [trainers.filter((t) => t.active).length, 'Trainers', 'trainer'],
+    [trainers.filter((t) => t.active).length, 'Instructors', 'trainer'],
     [departments.length, 'Departments', 'head'],
     [programs.length, 'Programs', 'student'],
     [allStudentEvals.length + deptEvals.length, 'Evaluations recorded', 'chart'],
@@ -64,7 +64,7 @@ export default function Home({ onLogin }) {
   return (
     <div className="home">
       <header className="home-nav">
-        <a className="home-brand" href="#top"><img src="/admas-logo.png" alt="" width="42" height="42" /><span>Admas University<small>Trainer evaluation portal</small></span></a>
+        <a className="home-brand" href="#top"><img src="/admas-logo.png" alt="" width="42" height="42" /><span>Admas University<small>Instructor evaluation portal</small></span></a>
         <nav aria-label="Sections">
           <a href="#how">How it works</a><a href="#roles">Who it is for</a>
         </nav>
@@ -88,8 +88,8 @@ export default function Home({ onLogin }) {
         <Reveal className="home-why-art"><img src="/home/team-meeting.jpeg" alt="Department colleagues reviewing teaching quality together" loading="lazy" /></Reveal>
         <Reveal delay={0.1}>
           <h2>Why we evaluate</h2>
-          <p>Good teaching is the heart of every classroom. When students, department heads and trainers all have a voice, strengths become visible and improvements become practical, not personal.</p>
-          <p>This portal turns every checklist into a fair, balanced result: students count for half, the department for thirty percent and the trainer's own reflection for twenty. Nothing counts until a department head has reviewed it.</p>
+          <p>Good teaching is the heart of every classroom. When students, department heads and instructors all have a voice, strengths become visible and improvements become practical, not personal.</p>
+          <p>This portal turns every checklist into a fair, balanced result: students count for half, the department for thirty percent and the instructor's own reflection for twenty. Nothing counts until a department head has reviewed it.</p>
           <button className="home-btn solid" onClick={onLogin}>Get started</button>
         </Reveal>
       </section>
@@ -113,7 +113,7 @@ export default function Home({ onLogin }) {
         <div className="home-features">
           <div><Ic n="lock" /><b>Private by design</b><span>Students never create accounts, and responses carry no identity.</span></div>
           <div><Ic n="chart" /><b>Clear dashboards</b><span>Rankings, trends and bands by department, program and semester.</span></div>
-          <div><Ic n="letter" /><b>Result letters</b><span>An official-style letter for each trainer, ready to download.</span></div>
+          <div><Ic n="letter" /><b>Result letters</b><span>An official-style letter for each instructor, ready to download.</span></div>
         </div>
       </section>
 
@@ -126,7 +126,7 @@ export default function Home({ onLogin }) {
         <div className="home-brand"><img src="/admas-logo.png" alt="" width="46" height="46" /><span>Admas University<small>Mesqel Campus</small></span></div>
         <div><b>Contact</b><span>011-550-88-08 / 10</span><span>0115-51-20-69 · Fax 0115-50-89-01</span><span>academicvp@admasuniversity.edu.et</span></div>
         <div><b>Address</b><span>2618 Addis Ababa, Ethiopia</span><span>www.admasuniversity.edu.et</span></div>
-        <p>© 2026 Admas University. Trainer evaluation portal (prototype). <PoweredBy className="powered-foot" /></p>
+        <p>© 2026 Admas University. Instructor evaluation portal (prototype). <PoweredBy className="powered-foot" /></p>
       </footer>
     </div>
   )

@@ -38,7 +38,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173/login and sign in with the administrator from the backend `.env` (`ADMIN_EMAIL` / `ADMIN_PASSWORD`). For the sample accounts in `DEMO_CREDENTIALS.md`, seed with `--seeder=DemoSeeder` instead.
+Open http://localhost:5173/login and sign in with the administrator from the backend `.env` (`ADMIN_EMAIL` / `ADMIN_PASSWORD`). For the sample accounts in `DEMO_CREDENTIALS.md`, seed with `--seeder="Tests\Support\DemoSeeder"` instead.
 
 The API address defaults to `http://localhost:8001/api`. To change it, copy `.env.example` to `.env.local` and set `VITE_API_URL`. A production build must point `VITE_API_URL` at the deployed API, and that API's `FRONTEND_URL` must list the site's address (CORS).
 

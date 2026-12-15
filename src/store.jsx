@@ -103,7 +103,7 @@ export function StoreProvider({ children }) {
     programName: (id) => programs.find((p) => p.id === id)?.name ?? 'Removed program',
     criteriaOf: (programId, type) => criteria.filter((c) => c.program === programId && c.type === type),
     userOf: (id) => users.find((u) => u.id === id),
-    trainerName: (id) => users.find((u) => u.id === id)?.name ?? 'Removed trainer',
+    trainerName: (id) => users.find((u) => u.id === id)?.name ?? 'Removed instructor',
 
     // Async: resolves to '' on success or an error message.
     async login(name, password) {
@@ -409,7 +409,7 @@ export function StoreProvider({ children }) {
     },
     addDeptEval(e) {
       if (state.deptEvals.some((x) => x.trainerId === e.trainerId && x.program === e.program && x.year === e.year && x.semester === e.semester))
-        return 'This trainer already has a department evaluation for that program and period. Ask an administrator to edit it.'
+        return 'This instructor already has a department evaluation for that program and period. Ask an administrator to edit it.'
       set((s) => ({ ...s, deptEvals: [{ ...e, id: newId('de'), date: today() }, ...s.deptEvals] }))
       return commit('', () => api.post('/evaluations/dept', e))
     },
@@ -428,10 +428,6 @@ export function StoreProvider({ children }) {
     review(id, status, headNote) {
       set((s) => ({ ...s, selfEvals: s.selfEvals.map((e) => (e.id === id ? { ...e, status, headNote } : e)) }))
       sync(() => api.patch(`/evaluations/self/${id}/status`, { status, headNote }))
-    },
-    // Restores the sample data on the server (only when the backend allows it: DEMO_RESET=true).
-    reset() {
-      sync(() => api.post('/demo/reset'))
     },
   }
 

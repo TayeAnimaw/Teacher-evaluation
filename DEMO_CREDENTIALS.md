@@ -1,5 +1,5 @@
 DEMO CREDENTIALS
-(Demo data from the Laravel API: run "php artisan migrate:fresh --seed --seeder=DemoSeeder" in evaluations-backend. Sign in at /login)
+(Demo data from the Laravel API: run "php artisan migrate:fresh --seed --seeder="Tests\Support\DemoSeeder"" in evaluations-backend. Sign in at /login)
 
 ADMINISTRATOR
   admin@demo.edu                demo
@@ -40,4 +40,3 @@ SHOWCASE DATA: Taye A (trainer2@demo.edu)
 
 NOTES
 The admin manages student logins under Programs & logins, and the checklists under Assessment criteria.
-Reset the sample data with the admin's reset button on the dashboard (needs DEMO_RESET=true in the backend .env) or with "php artisan migrate:fresh --seed --seeder=DemoSeeder".
