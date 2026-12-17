@@ -863,6 +863,84 @@ function StudentForm() {
 
 /* ---------- department head ---------- */
 
+// Student evaluations of the head's instructors. They are anonymous and count only once approved.
+function StudentApprovals() {
+  const { user, allStudentEvals, updateEvaluation, trainers, trainerName, unitTitle, programName } = useStore()
+  const [filter, setFilter] = useState('pending')
+  const [q, setQ] = useState('')
+  const [year, setYear] = useState('')
+  const [sem, setSem] = useState('')
+  const [open, setOpen] = useState(null)
+  const mineAll = allStudentEvals.filter((e) => trainers.find((t) => t.id === e.trainerId)?.dept === user.dept)
+  const list = mineAll.filter((e) => (filter === 'all' || e.status === filter) && (!year || e.year === year) && (!sem || e.semester === sem) &&
+    hit(q, trainerName(e.trainerId), unitTitle(e.unitId), e.section || ''))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+  const pg = usePaged(list, 10)
+  const count = (st) => mineAll.filter((e) => st === 'all' || e.status === st).length
+  const decide = (e, status) => updateEvaluation('student', e.id, { status })
+  return (
+    <Panel title="Student evaluation review queue" sub={`${user.dept} department · responses are anonymous and count only once approved`} right={
+      <div className="tabs">{['pending', 'approved', 'rejected', 'all'].map((st) => (
+        <button key={st} className={filter === st ? 'on' : ''} onClick={() => setFilter(st)}>{st}<em>{count(st)}</em></button>
+      ))}</div>
+    }>
+      <div className="toolbar">
+        <Search value={q} onChange={setQ} placeholder="Search instructor, course or section…" />
+        <Period year={year} setYear={setYear} sem={sem} setSem={setSem} />
+        <ClearBtn active={q || year || sem} onClick={() => { setQ(''); setYear(''); setSem('') }} />
+      </div>
+      {!list.length && <Empty icon="check" text="Nothing to review here." />}
+      {list.length > 0 && (
+        <div className="table-wrap flush-x"><table className="table">
+          <thead><tr><th>Instructor</th><th>Date</th><th>Program</th><th>Course · section</th><th>Period</th><th>Score</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            {pg.rows.map((e) => (
+              <Fragment key={e.id}>
+                <tr>
+                  <td><div className="person"><Avatar name={trainerName(e.trainerId)} size={30} /><b>{trainerName(e.trainerId)}</b></div></td>
+                  <td>{e.date}</td><td>{programName(e.program)}</td>
+                  <td>{e.unitId ? unitTitle(e.unitId) : '—'}{e.section ? ` · ${e.section}` : ''}</td><td>{e.year} · Sem {e.semester}</td>
+                  <td><Score v={avg(e.ratings)} /></td><td><Badge status={e.status || 'approved'} /></td>
+                  <td className="actions">
+                    <IconBtn icon={open === e.id ? 'eyeOff' : 'eye'} label={open === e.id ? 'Hide details' : 'View details'} onClick={() => setOpen(open === e.id ? null : e.id)} />
+                    {e.status !== 'approved' && <IconBtn icon="check" label="Approve" tone="good" onClick={() => decide(e, 'approved')} />}
+                    {e.status !== 'rejected' && <IconBtn icon="x" label="Reject" tone="red" onClick={() => decide(e, 'rejected')} />}
+                  </td>
+                </tr>
+                {open === e.id && (
+                  <tr className="expand"><td colSpan="8">
+                    <CriteriaReadout rec={e} type="student" />
+                    {e.comment && <blockquote>“{e.comment}”<small>Student comment</small></blockquote>}
+                  </td></tr>
+                )}
+              </Fragment>
+            ))}
+          </tbody>
+        </table></div>
+      )}
+      <Pager pager={pg.pager} sizes={[10, 25, 50]} />
+    </Panel>
+  )
+}
+
+// The head's review page: instructor self-evaluations and student evaluations.
+function ApprovalsPage() {
+  const { user, selfEvals, allStudentEvals, trainers } = useStore()
+  const [kind, setKind] = useState('student')
+  const inDept = (e) => trainers.find((t) => t.id === e.trainerId)?.dept === user.dept
+  const nStu = allStudentEvals.filter((e) => e.status === 'pending' && inDept(e)).length
+  const nSelf = selfEvals.filter((e) => e.status === 'pending' && inDept(e)).length
+  return (
+    <>
+      <div className="seg" role="tablist" style={{ marginBottom: 16 }}>
+        <button type="button" className={kind === 'student' ? 'on' : ''} onClick={() => setKind('student')}>Student evaluations{nStu ? ` (${nStu} pending)` : ''}</button>
+        <button type="button" className={kind === 'self' ? 'on' : ''} onClick={() => setKind('self')}>Instructor self-evaluations{nSelf ? ` (${nSelf} pending)` : ''}</button>
+      </div>
+      {kind === 'student' ? <StudentApprovals /> : <Approvals />}
+    </>
+  )
+}
+
 function Approvals() {
   const { user, selfEvals, review, trainers, trainerName, unitTitle, userOf, programName } = useStore()
   const [notes, setNotes] = useState({})
@@ -2151,7 +2229,7 @@ function ProfileMenu() {
 
 const NAV = {
   admin: [['dash', 'Dashboard', 'dashboard', 'Institution-wide instructor performance'], ['trainers', 'Instructors', 'users', 'Every instructor ranked by overall result, with full evaluations'], ['depts', 'Departments', 'building', 'Register departments, fields of profession and units of competency'], ['sections', 'Sections', 'list', 'Add, rename and delete the class sections students choose from'], ['programs', 'Programs & logins', 'shield', 'TVET, Degree, Masters and the student login for each department'], ['templates', 'Templates', 'list', 'Reusable checklists to load into any program'], ['criteria', 'Assessment criteria', 'check', 'Pick a program and prepare its checklists'], ['users', 'User management', 'users', 'Register and manage instructors, department heads and administrators'], ['letters', 'Result letters', 'list', 'Letters that notify each instructor of their result — download as PDF']],
-  head: [['approve', 'Approvals', 'check', 'Review instructor self-evaluations'], ['deptEval', 'Evaluate instructors', 'edit', 'Give your department’s evaluation of each instructor'], ['dash', 'Department dashboard', 'dashboard', 'Performance of your department’s instructors'], ['trainers', 'Instructors', 'users', 'Your instructors ranked by overall result, with full evaluations'], ['letters', 'Result letters', 'list', 'Letters that notify each instructor of their result — download as PDF']],
+  head: [['approve', 'Approvals', 'check', 'Review student evaluations and instructor self-evaluations'], ['deptEval', 'Evaluate instructors', 'edit', 'Give your department’s evaluation of each instructor'], ['dash', 'Department dashboard', 'dashboard', 'Performance of your department’s instructors'], ['trainers', 'Instructors', 'users', 'Your instructors ranked by overall result, with full evaluations'], ['letters', 'Result letters', 'list', 'Letters that notify each instructor of their result — download as PDF']],
   student: [['eval', 'Evaluate an instructor', 'edit', 'Share anonymous feedback on your instructor']],
   trainer: [['self', 'Self evaluation', 'edit', 'Assess your own training delivery'], ['mine', 'My submissions', 'list', 'Track approval status'], ['letters', 'My result letter', 'list', 'View and download the letter with your evaluation result'], ['results', 'My results', 'chart', 'What trainees say about your training']],
 }
@@ -2162,7 +2240,7 @@ function Shell({ page, go }) {
   const cur = nav.find((n) => n[0] === page)
   const views = {
     dash: <Dashboard dept={user.role === 'head' ? user.dept : ''} />,
-    depts: <Departments />, programs: <ProgramsPage />, sections: <SectionsPage />, criteria: <CriteriaPage />, users: <UserManagement />, deptEval: <DeptEvalPage />, eval: <StudentForm />, approve: <Approvals />, self: <SelfEvalForm />,
+    depts: <Departments />, programs: <ProgramsPage />, sections: <SectionsPage />, criteria: <CriteriaPage />, users: <UserManagement />, deptEval: <DeptEvalPage />, eval: <StudentForm />, approve: <ApprovalsPage />, self: <SelfEvalForm />,
     mine: <MySelfEvals />, results: <MyResults />, trainers: <TrainersPage />, templates: <TemplatesPage />, letters: <LettersPage own={user.role === 'trainer'} />,
   }
   return (
