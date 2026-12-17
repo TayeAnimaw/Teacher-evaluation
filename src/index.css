@@ -1273,3 +1273,25 @@ header { padding-left: 20px; padding-right: 20px; }
 .letter-wait p { margin: 0 0 8px; }
 .letter-wait ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; color: #6b7280; }
 .letter-wait li.done { color: #15803d; }
+
+/* Result letter: Admas University memo format (grey header table, plain black text) */
+.letter-sheet.memo { border: 1px solid #d1d5db; padding: 34px 40px; font-family: Verdana, Tahoma, Arial, sans-serif; font-size: 13.5px; line-height: 1.6; }
+.memo-head { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0 0 18px; }
+.letter-sheet.memo .memo-head td { background: #c0c0c0; border: 1px solid #000; padding: 8px 10px; font-size: 13.5px; vertical-align: middle; }
+.letter-sheet.memo .memo-head .memo-sub td { padding: 3px 10px; font-size: 12.5px; }
+.memo-logo { text-align: center; } .memo-logo img { width: 62px; height: 62px; display: block; margin: 0 auto; }
+.memo-line { margin: 10px 0 !important; font-size: 15px; }
+.memo-subject { margin: 22px 0 12px !important; font-size: 15px; }
+.memo-result { margin: 14px 0 !important; }
+.letter-sheet.memo .memo-result th { background: #fff; color: #000; border: 1px solid #000; font-size: 12.5px; font-weight: 400; text-align: left; vertical-align: top; padding: 6px 8px; }
+.letter-sheet.memo .memo-result td { border: 1px solid #000; background: #fff; padding: 10px 8px; vertical-align: top; }
+.memo-cc { margin: 24px 0 4px !important; }
+.memo-cc-list { margin: 0 0 8px; padding-left: 26px; }
+.memo-sign { display: flex; flex-direction: column; align-items: flex-end; gap: 22px; margin-top: 26px; text-align: right; }
+@media print {
+  .letter-sheet.memo { padding: 4mm 2mm 0; font-size: 12px; line-height: 1.45; border: 0; }
+  .letter-sheet.memo .memo-head td { font-size: 12px; padding: 5px 8px; }
+  .memo-logo img { width: 50px; height: 50px; }
+  .memo-line { margin: 6px 0 !important; font-size: 13px; } .memo-subject { margin: 14px 0 8px !important; font-size: 13px; }
+  .memo-sign { margin-top: 14px; gap: 14px; }
+}

@@ -23,101 +23,54 @@ function letterScores(id, { studentEvals, deptEvals, selfEvals }, year, semester
   return { student: s, dept: d, self: f, total: w ? parts.reduce((x, [v, k]) => x + v * k, 0) / w : 0, has, ready: has.student && has.dept && has.self }
 }
 
-// Round ink stamp of the campus dean's office with rough-ink texture (sample seal, not an official one).
-function Stamp() {
-  return (
-    <svg className="stamp" viewBox="0 0 200 200" width="170" height="170" role="img" aria-label="Stamp: Admas University, Meskel Campus, Campus Dean's Office">
-      <defs>
-        <path id="stamp-top" d="M100 100 m-72 0 a72 72 0 0 1 144 0" />
-        <path id="stamp-bot" d="M100 100 m-82 0 a82 82 0 0 0 164 0" />
-        <filter id="stamp-ink" x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n" />
-          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.55" result="m" />
-          <feComposite in="SourceGraphic" in2="m" operator="in" result="t" />
-          <feDisplacementMap in="t" in2="n" scale="1.6" />
-        </filter>
-      </defs>
-      <g filter="url(#stamp-ink)" fill="none" stroke="#1e3a8a" opacity="1">
-        <circle cx="100" cy="100" r="95" strokeWidth="4.5" />
-        <circle cx="100" cy="100" r="89" strokeWidth="1.2" />
-        <circle cx="100" cy="100" r="56" strokeWidth="2.2" />
-        <circle cx="100" cy="100" r="51" strokeWidth=".9" />
-        <g fill="#1e3a8a" stroke="none" fontFamily="Georgia, 'Times New Roman', serif" fontWeight="700">
-          <text fontSize="17" letterSpacing="2.6" textAnchor="middle"><textPath href="#stamp-top" startOffset="50%">ADMAS UNIVERSITY</textPath></text>
-          <text fontSize="14" letterSpacing="2.2" textAnchor="middle"><textPath href="#stamp-bot" startOffset="50%" side="left">MESKEL CAMPUS · ADDIS ABABA</textPath></text>
-          <text x="100" y="86" textAnchor="middle" fontSize="12.5" letterSpacing="1">CAMPUS DEAN</text>
-          <text x="100" y="104" textAnchor="middle" fontSize="12.5" letterSpacing="1">OFFICE</text>
-          <path d="M100 112l3.3 6.7 7.4 1.1-5.3 5.2 1.2 7.4-6.6-3.5-6.6 3.5 1.2-7.4-5.3-5.2 7.4-1.1z" />
-          <circle cx="23" cy="100" r="3.2" /><circle cx="177" cy="100" r="3.2" />
-        </g>
-      </g>
-    </svg>
-  )
-}
-
-// Digital signature: a handwritten-style scribble (not the typed name) with a "digitally signed" note.
-// A "T. Sewunet"-style signature: big looping T, then a flowing tail and an underline swoosh.
-const SIGNATURE = [
-  'M6 14c10-6 26-9 44-8',
-  'M28 7c-3 14-4 26-14 34-4 3-6-1-2-5 8-8 18-4 26-10 6-5 10-9 16-9 5 0 2 8 8 8s10-12 15-12 1 10 7 10 12-6 20-8',
-  'M20 46c24-5 60-6 100-12',
-]
-function DigitalSig() {
-  return (
-    <div className="dsig">
-      <svg viewBox="0 0 150 52" width="150" height="52" aria-hidden="true">
-        {SIGNATURE.map((d, i) => <path key={i} d={d} fill="none" stroke="#1e3a8a" strokeWidth={i === 2 ? 1.4 : 2.2} strokeLinecap="round" strokeLinejoin="round" />)}
-      </svg>
-    </div>
-  )
-}
-
-const CC = ['Abubekir Abdu', 'Chalachew Argaw', 'Taye Animaw', 'Central Human Resource', 'Campus Dean Office']
+const CC = ['Campus Dean Office', 'Campus Assistant Administration Office', 'Central Human Resource Administration']
 
 const f2 = (v) => (v ? v.toFixed(2) : '—')
 
-// The evaluation result notification sent to a trainer (Admas University letter layout).
+// The evaluation result memo sent to an instructor, in the Admas University memo format.
 function LetterSheet({ trainer, scores, year, semester, head, dept, date }) {
-  // Sample reference number: ADU/MC/<department>/<trainer no.>/<year>
-  const words = (dept || trainer.dept || '').split(/\s+/).filter(Boolean)
-  const code = (words.length === 1 ? words[0].slice(0, 4) : words.map((w) => w[0]).join('')).toUpperCase() || 'GEN'
-  const refNo = `ADU/MC/${code}/${String(trainer.id).replace(/\D/g, '').padStart(3, '0')}/${date.slice(-4)}`
+  const d = dept || trainer.dept || ''
+  const period = `${semester ? `semester ${semester}` : 'all semesters'}${year ? ` of ${year}` : ''}`
   return (
-    <section className="letter-sheet">
-      <div className="letter-head">
-        <img src="/admas-logo.png" alt="" width="84" height="84" />
-        <div>
-          <b>Admas University</b>
-          <span>Meskel Campus · {dept || 'Department'}</span>
-        </div>
-        <div className="letter-meta"><span>Ref. No.: {refNo}</span><span>Date: {date}</span></div>
-      </div>
-      <p><b>To: {trainer.name}</b><br />{trainer.dept} department</p>
-      <p><b>Subject: <u>Notification of evaluation result</u></b></p>
-      <p>
-        {year || 'All years'}{semester ? `, semester ${semester}` : ''} — your performance was evaluated by your students, by your department head and by yourself (self-evaluation). The result is shown below.
-        The overall score is the weighted average of the available scores (students 50%, department 30%, self 20%) on a scale of 1–5. Only approved evaluations are counted.
-      </p>
-      <table>
-        <thead><tr><th>No.</th><th>Evaluated by</th><th>Score (out of 5)</th><th>Remark</th></tr></thead>
-        <tbody>
-          <tr><td>1</td><td>Students</td><td>{f2(scores.student)}</td><td>{gradeLabel(scores.student)}</td></tr>
-          <tr><td>2</td><td>Department head</td><td>{f2(scores.dept)}</td><td>{gradeLabel(scores.dept)}</td></tr>
-          <tr><td>3</td><td>Self-evaluation (yours)</td><td>{f2(scores.self)}</td><td>{scores.self ? gradeLabel(scores.self) : '—'}</td></tr>
-          <tr className="sum"><td /><td>Overall result</td><td>{f2(scores.total)}</td><td>{gradeLabel(scores.total)}</td></tr>
-        </tbody>
+    <section className="letter-sheet memo">
+      <table className="memo-head">
+        <colgroup><col style={{ width: '14%' }} /><col style={{ width: '38%' }} /><col style={{ width: '30%' }} /><col style={{ width: '18%' }} /></colgroup>
+        <tr>
+          <td rowSpan="1" className="memo-logo"><img src="/admas-logo.png" alt="" /></td>
+          <td>Company name: Admas University</td>
+          <td colSpan="2">Document No.: Adm/AU001/068</td>
+        </tr>
+        <tr className="memo-sub">
+          <td colSpan="2"><i>Title: Memo writing format</i></td>
+          <td>Edition No.: 1 &nbsp; Year: 2022</td>
+          <td>Page: 1 of 1</td>
+        </tr>
       </table>
-      <p>Thank you for your work. Please continue to improve on the areas where your score is lower.</p>
-      <div className="letter-sign">
-        <div className="sig-box">
-          <b>{head.name}</b>
-          <b>Tadese Sewunet</b>
-          <DigitalSig />
-          <span>Admas University · Meskel Campus</span>
-        </div>
-        <Stamp />
-      </div>
-      <p className="letter-cc"><b>CC:</b> {CC.join(' · ')}</p>
+      <p className="memo-line"><b>To:</b> {trainer.name}</p>
+      <p className="memo-line"><b>From:</b> {d} Department</p>
+      <p className="memo-line"><b>Date:</b> {date}</p>
+      <p className="memo-subject"><b><i>Subject:- <u>Notification of the {period} evaluation result.</u></i></b></p>
+      <p>
+        It is known that you are serving as an instructor at Admas University, Meskel Campus, in the {d} department.
+        Accordingly, regarding your work performance in {period}, you have achieved the evaluation result shown in the table below,
+        from the evaluation by your department head and by the students you teach, together with your own self-evaluation.
+        The average result is the weighted average of the available scores (students 50%, department 30%, self 20%) on a scale of 1–5; only approved evaluations are counted.
+      </p>
+      <table className="memo-result">
+        <tr>
+          <th>Average student evaluation score</th><th>Average department head evaluation score</th><th>Self-evaluation score</th><th>Average result</th><th>Remark</th>
+        </tr>
+        <tr>
+          <td>{f2(scores.student)}</td><td>{f2(scores.dept)}</td><td>{f2(scores.self)}</td><td>{f2(scores.total)}</td><td>{gradeLabel(scores.total)}</td>
+        </tr>
+      </table>
+      <p>
+        Therefore, by reviewing your performance in the previous semester, please strengthen your strong points, and review and correct
+        your weaker areas in consultation with your colleagues and your students, so that you achieve better performance next semester. This is a kind request.
+      </p>
+      <p className="memo-cc"><b><u>CC:</u></b></p>
+      <ul className="memo-cc-list">{CC.map((c) => <li key={c}>{c}</li>)}</ul>
+      <div className="memo-sign"><b>{head.name}</b><b>{d} Department Head</b></div>
     </section>
   )
 }
