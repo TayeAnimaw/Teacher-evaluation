@@ -33,7 +33,6 @@ export const UNITS = [
   { id: 'u7', title: 'Process office correspondence', dept: 'Business and Finance' },
 ]
 
-export const SECTIONS = ['13-1RHA5', '14-1EHA1', '15-1RHM4', '15-2EHN2', '16-1RHA3']
 export const LEVELS = [1, 2, 3, 4]
 export const YEARS = ['2019 - 2020', '2020 - 2021', '2021 - 2022', '2022 - 2023', '2023 - 2024', '2024 - 2025', '2025 - 2026', '2026 - 2027']
 export const SEMESTERS = ['I', 'II', 'III']

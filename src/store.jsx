@@ -11,7 +11,7 @@ const Ctx = createContext(null)
 export const useStore = () => useContext(Ctx)
 
 const EMPTY = {
-  me: null, users: [], departments: [], units: [], programs: [], criteria: [], templates: [], access: [],
+  me: null, users: [], departments: [], sections: [], units: [], programs: [], criteria: [], templates: [], access: [],
   studentEvals: [], deptEvals: [], selfEvals: [],
 }
 
@@ -57,7 +57,7 @@ export function StoreProvider({ children }) {
     return err
   }
 
-  const { users, departments, units, programs, criteria, access, templates } = state
+  const { users, departments, sections, units, programs, criteria, access, templates } = state
   const me = state.me
   const user = !me ? null : me.role === 'student' ? me : (users.find((u) => u.id === me.id) ?? me)
   const trainers = users.filter((u) => u.role === 'trainer')
@@ -261,6 +261,30 @@ export function StoreProvider({ children }) {
       const unlink = (e) => (e.unitId === id ? { ...e, unitId: null } : e)
       set((s) => ({ ...s, units: s.units.filter((u) => u.id !== id), selfEvals: s.selfEvals.map(unlink), studentEvals: s.studentEvals.map(unlink) }))
       return commit('', () => api.del(`/units/${id}`))
+    },
+
+    // --- class sections (administrator only) ---
+    addSection(name) {
+      const n = name.trim()
+      if (!n) return 'Enter a section name.'
+      if (sections.some((x) => x.name.toLowerCase() === n.toLowerCase())) return 'A section with this name already exists.'
+      set((s) => ({ ...s, sections: [...s.sections, { id: newId('s'), name: n }] }))
+      return commit('', () => api.post('/sections', { name: n }))
+    },
+    updateSection(id, name) {
+      const n = name.trim()
+      const cur = sections.find((x) => x.id === id)
+      if (!n) return 'Enter a section name.'
+      if (sections.some((x) => x.id !== id && x.name.toLowerCase() === n.toLowerCase())) return 'A section with this name already exists.'
+      // Past student evaluations show the new name.
+      const rename = (e) => (e.section === cur.name ? { ...e, section: n } : e)
+      set((s) => ({ ...s, sections: s.sections.map((x) => (x.id === id ? { ...x, name: n } : x)), studentEvals: s.studentEvals.map(rename) }))
+      return commit('', () => api.put(`/sections/${id}`, { name: n }))
+    },
+    deleteSection(id) {
+      // Evaluations already submitted keep the section name they were sent with.
+      set((s) => ({ ...s, sections: s.sections.filter((x) => x.id !== id) }))
+      return commit('', () => api.del(`/sections/${id}`))
     },
 
     // Programs are fixed (TVET, Degree, Masters) and come from the server; they are not edited here.

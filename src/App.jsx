@@ -5,7 +5,7 @@ import { StoreProvider, useStore } from './store'
 import LettersPage from './Letters'
 import Home from './Home'
 import {
-  CRITERIA_TYPES, RATING_LABELS, ROLE_LABEL, SECTIONS, SEMESTERS, WEIGHTS, YEARS, avg, gradeLabel, isCounted,
+  CRITERIA_TYPES, RATING_LABELS, ROLE_LABEL, SEMESTERS, WEIGHTS, YEARS, avg, gradeLabel, isCounted,
 } from './data'
 import './index.css'
 
@@ -806,7 +806,7 @@ function TrainersPage() {
 /* ---------- student ---------- */
 
 function StudentForm() {
-  const { user, addStudentEval, trainers: allTrainers, units: allUnits, fieldsOf, programs, criteriaOf } = useStore()
+  const { user, addStudentEval, sections, trainers: allTrainers, units: allUnits, fieldsOf, programs, criteriaOf } = useStore()
   const prog = programs.find((p) => p.id === user.programId)
   const blank = { trainerId: '', unitId: '', field: '', section: '', level: '', year: '', semester: '', ratings: {}, comment: '' }
   const [f, setF] = useState(blank)
@@ -837,7 +837,7 @@ function StudentForm() {
           <Field label="Instructor being evaluated"><Select value={f.trainerId} onChange={set('trainerId')} options={trainers.map((t) => [t.id, t.name])} /></Field>
           <Field label={prog.unitLabel} hint={units.length ? undefined : `No ${prog.unitLabel.toLowerCase()}s have been added for ${prog.name} in ${user.dept} yet. Please tell the department or administrator.`}><Select value={f.unitId} onChange={set('unitId')} options={units.map((u) => [u.id, u.title])} placeholder={units.length ? 'Select…' : 'None added yet'} /></Field>
           <Field label="Field of profession"><Select value={f.field} onChange={set('field')} options={fieldsOf(user.dept)} /></Field>
-          <Field label="Section"><Select value={f.section} onChange={set('section')} options={SECTIONS} /></Field>
+          <Field label="Section"><Select value={f.section} onChange={set('section')} options={sections.map((x) => x.name)} /></Field>
         </div>
         <div className="grid3">
           <Field label={prog.levelLabel}><Select value={f.level} onChange={set('level')} options={prog.levels} /></Field>
@@ -1511,6 +1511,50 @@ function AccessForm({ initial, onSave, onClose }) {
   )
 }
 
+function SectionsPage() {
+  const ask = useConfirm()
+  const { sections, addSection, updateSection, deleteSection } = useStore()
+  const [name, setName] = useState('')
+  const [edit, setEdit] = useState(null) // { id, name }
+  const [err, setErr] = useState('')
+  const [q, setQ] = useState('')
+  const rows = sections.filter((x) => hit(q, x.name))
+  const pg = usePaged(rows, 10)
+  const add = (e) => { e.preventDefault(); const r = addSection(name); setErr(r); if (!r) setName('') }
+  const save = (e) => { e.preventDefault(); const r = updateSection(edit.id, edit.name); setErr(r); if (!r) setEdit(null) }
+  return (
+    <>
+      <div className="kpis"><Kpi icon="list" label="Sections" value={sections.length} /></div>
+      <Panel title="Sections" sub="Students pick one of these on the evaluation form. Renaming a section also updates past evaluations; deleting one keeps them." flush>
+        <form className="inline-form pad" onSubmit={add}>
+          <input placeholder="New section, e.g. 17-1RHA2" value={name} maxLength={64} onChange={(e) => setName(e.target.value)} />
+          <button className="btn primary">+ Add section</button>
+        </form>
+        {err && <p className="error pad">{err}</p>}
+        <div className="toolbar pad"><Search value={q} onChange={setQ} placeholder="Search sections…" /></div>
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>Section</th><th>Actions</th></tr></thead>
+          <tbody>
+            {pg.rows.map((x) => (
+              <tr key={x.id}>
+                <td>{edit?.id === x.id
+                  ? <form className="inline-form" onSubmit={save}><input autoFocus value={edit.name} maxLength={64} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /><button className="btn primary sm">Save</button><button type="button" className="btn sm" onClick={() => { setEdit(null); setErr('') }}>Cancel</button></form>
+                  : <b>{x.name}</b>}</td>
+                <td className="actions">
+                  <IconBtn icon="edit" label="Rename section" onClick={() => { setErr(''); setEdit({ id: x.id, name: x.name }) }} />
+                  <IconBtn icon="trash" label="Delete section" tone="red" onClick={() => ask(`Delete section “${x.name}”? Evaluations already submitted keep it, but students can no longer choose it.`, { label: 'Delete' }).then((ok) => ok && deleteSection(x.id))} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+        {!rows.length && <Empty icon="list" text={sections.length ? 'No sections match your search.' : 'No sections yet. Add the first one above.'} />}
+        <Pager pager={pg.pager} sizes={[10, 25, 50]} />
+      </Panel>
+    </>
+  )
+}
+
 function ProgramsPage() {
   const ask = useConfirm()
   const store = useStore()
@@ -2106,7 +2150,7 @@ function ProfileMenu() {
 }
 
 const NAV = {
-  admin: [['dash', 'Dashboard', 'dashboard', 'Institution-wide instructor performance'], ['trainers', 'Instructors', 'users', 'Every instructor ranked by overall result, with full evaluations'], ['depts', 'Departments', 'building', 'Register departments, fields of profession and units of competency'], ['programs', 'Programs & logins', 'shield', 'TVET, Degree, Masters and the student login for each department'], ['templates', 'Templates', 'list', 'Reusable checklists to load into any program'], ['criteria', 'Assessment criteria', 'check', 'Pick a program and prepare its checklists'], ['users', 'User management', 'users', 'Register and manage instructors, department heads and administrators'], ['letters', 'Result letters', 'list', 'Letters that notify each instructor of their result — download as PDF']],
+  admin: [['dash', 'Dashboard', 'dashboard', 'Institution-wide instructor performance'], ['trainers', 'Instructors', 'users', 'Every instructor ranked by overall result, with full evaluations'], ['depts', 'Departments', 'building', 'Register departments, fields of profession and units of competency'], ['sections', 'Sections', 'list', 'Add, rename and delete the class sections students choose from'], ['programs', 'Programs & logins', 'shield', 'TVET, Degree, Masters and the student login for each department'], ['templates', 'Templates', 'list', 'Reusable checklists to load into any program'], ['criteria', 'Assessment criteria', 'check', 'Pick a program and prepare its checklists'], ['users', 'User management', 'users', 'Register and manage instructors, department heads and administrators'], ['letters', 'Result letters', 'list', 'Letters that notify each instructor of their result — download as PDF']],
   head: [['approve', 'Approvals', 'check', 'Review instructor self-evaluations'], ['deptEval', 'Evaluate instructors', 'edit', 'Give your department’s evaluation of each instructor'], ['dash', 'Department dashboard', 'dashboard', 'Performance of your department’s instructors'], ['trainers', 'Instructors', 'users', 'Your instructors ranked by overall result, with full evaluations'], ['letters', 'Result letters', 'list', 'Letters that notify each instructor of their result — download as PDF']],
   student: [['eval', 'Evaluate an instructor', 'edit', 'Share anonymous feedback on your instructor']],
   trainer: [['self', 'Self evaluation', 'edit', 'Assess your own training delivery'], ['mine', 'My submissions', 'list', 'Track approval status'], ['letters', 'My result letter', 'list', 'View and download the letter with your evaluation result'], ['results', 'My results', 'chart', 'What trainees say about your training']],
@@ -2118,7 +2162,7 @@ function Shell({ page, go }) {
   const cur = nav.find((n) => n[0] === page)
   const views = {
     dash: <Dashboard dept={user.role === 'head' ? user.dept : ''} />,
-    depts: <Departments />, programs: <ProgramsPage />, criteria: <CriteriaPage />, users: <UserManagement />, deptEval: <DeptEvalPage />, eval: <StudentForm />, approve: <Approvals />, self: <SelfEvalForm />,
+    depts: <Departments />, programs: <ProgramsPage />, sections: <SectionsPage />, criteria: <CriteriaPage />, users: <UserManagement />, deptEval: <DeptEvalPage />, eval: <StudentForm />, approve: <Approvals />, self: <SelfEvalForm />,
     mine: <MySelfEvals />, results: <MyResults />, trainers: <TrainersPage />, templates: <TemplatesPage />, letters: <LettersPage own={user.role === 'trainer'} />,
   }
   return (
@@ -2146,7 +2190,7 @@ function Shell({ page, go }) {
 
 // Each portal page has its own URL, e.g. /login, /dashboard, /users.
 const PATHS = {
-  dash: '/dashboard', depts: '/departments', programs: '/programs', criteria: '/criteria', templates: '/templates', users: '/users',
+  dash: '/dashboard', depts: '/departments', programs: '/programs', sections: '/sections', criteria: '/criteria', templates: '/templates', users: '/users',
   approve: '/approvals', letters: '/result-letters', trainers: '/trainers', deptEval: '/evaluate-trainers', self: '/self-evaluation', mine: '/my-submissions',
   results: '/my-results', eval: '/evaluate-trainer',
 }
